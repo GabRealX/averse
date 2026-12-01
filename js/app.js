@@ -41,7 +41,8 @@ const LIM={tool:8,note:8,memo:6};
 const CMDS=[
   {id:'feedback',title:'Signaler / Suggérer (bug, idée, demande)',words:'signaler suggerer suggestion bug probleme erreur idee demande feedback avis contact ticket'},
   {id:'accent',title:'Changer la couleur d\'accent',words:'couleur accent violet rouge bleu vert orange rose cyan jaune'},
-  {id:'theme',title:'Changer de thème (Défaut, Néon, Papier, Terminal, Nuit d\'orage)',words:'theme apparence neon papier terminal orage nuit defaut clair sombre'}];
+  {id:'theme',title:'Changer de thème (Défaut, Néon, Papier, Terminal, Nuit d\'orage)',words:'theme apparence neon papier terminal orage nuit defaut clair sombre'},
+  {id:'storage',title:'Stockage (espace, caches, notes)',words:'stockage cache espace disque ocr modele ia vider persistant',run:()=>{if(window.STORE)STORE.open();}}];
 /* v7 : d'autres fichiers (ai.js…) peuvent ajouter leurs commandes : NOXE.cmds.push({id,title,words,run}) */
 NOXE.cmds=CMDS;
 const runCmd=id=>{const c=CMDS.find(x=>x.id===id);if(c&&c.run){c.run();return;}
@@ -107,7 +108,8 @@ function drawResults(){
   const G={tool:'Outils',note:'Notes',memo:'Mémo',ai:'IA'};let last='',html='';
   results.forEach((r,i)=>{
     if(r.type!==last){last=r.type;const n=totals[r.type],shown=results.filter(x=>x.type===r.type).length;
-      html+='<div class="res-group" role="presentation">'+G[r.type]+(n>shown?' · '+shown+' sur '+n:'')+'</div>';}
+      const more=n>shown?(r.type==='note'?' · <a class="res-all" href="notes.html?q='+encodeURIComponent(v)+'">'+shown+' sur '+n+' — tout voir dans le carnet</a>':' · '+shown+' sur '+n):'';
+      html+='<div class="res-group" role="presentation">'+G[r.type]+more+'</div>';}
     const href=r.type==='ai'?'#/':r.cmd?'#/':r.type==='tool'?'#/'+r.key:r.type==='memo'?'#/memo':'notes.html#'+encodeURIComponent(r.id);
     /* titleHtml / snip / valueHtml : déjà échappés par search.js (seules des balises <mark> sont ajoutées) */
     const body=r.type==='note'?'<span class="res-t">'+r.titleHtml+'<small class="res-snip">'+(r.snip||'<i>note vide</i>')+'</small></span><em>Note</em>'

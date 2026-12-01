@@ -50,11 +50,13 @@
       <button class="ico-btn more-btn" id="moreBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" title="Plus d'actions : fichier, export, sauvegarde, apparence, synchro…">...</button>
       <div class="more-menu" id="moreMenu" role="menu" aria-label="Plus d'actions">
         <div class="more-primary" id="morePrimary" hidden></div>
+        <button class="ico-btn" id="readMenuBtn" role="menuitem" data-read-btn title="Masquer l'éditeur, lire l'aperçu en pleine largeur">Lecture</button>
         <button class="ico-btn" id="fileBtn" role="menuitem" title="Synchro : lie le carnet à un fichier (ex. dans ton dossier OneDrive / Google Drive)">Fichier</button>
         <button class="ico-btn" id="exportBtn" role="menuitem" title="Enregistre seulement tes notes dans un fichier">Export notes</button>
         <button class="ico-btn" id="importBtn" role="menuitem" title="Ajoute les notes d'un fichier exporté (rien n'est écrasé)">Import notes</button>
         <button class="ico-btn" id="bakOut" role="menuitem" title="Tout AVERSE dans un fichier à garder (clé USB, Drive) : notes, favoris, réglages, sans les mots de passe">Sauvegarder tout</button>
         <button class="ico-btn" id="bakIn" role="menuitem" title="Remet une sauvegarde complète : fusion, rien n'est écrasé">Restaurer</button>
+        <button class="ico-btn" role="menuitem" data-storage-btn title="Espace utilisé, caches, stockage persistant">stockage</button>
         <button class="ico-btn" role="menuitem" data-accent-btn title="Thème et couleur d'accent">apparence</button>
         <button class="ico-btn" role="menuitem" data-feedback-btn title="Signaler un bug, proposer une idée">signaler</button>
       </div>
@@ -92,6 +94,7 @@
         <div class="ed-row">
           <span>Tags</span>
           <input class="tags-in" id="tagsIn" placeholder="séparés par des virgules">
+          <button type="button" class="del read-btn" id="readBtn" data-read-btn title="Masquer l'éditeur, lire l'aperçu en pleine largeur (Ctrl+Maj+L)">Lecture</button>
           <div class="ed-acts" id="edActs">
             <button type="button" class="del ed-more" id="edMoreBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="edMoreMenu" title="Actions de la note" aria-label="Actions de la note">...</button>
             <div class="ed-more-menu" id="edMoreMenu" role="menu" aria-label="Actions de la note">
@@ -154,6 +157,7 @@
 <script defer src="js/notes-graph.js"></script>
 <script defer src="js/circuit-core.js"></script>
 <script defer src="js/md.js"></script>
+<script defer src="js/search.js"></script>
 <script defer src="js/attach.js"></script>
 <script defer src="js/notes.js"></script>
 <script defer src="js/notes-tpl.js"></script>
@@ -161,6 +165,7 @@
 <script defer src="js/vault.js"></script>
 <script defer src="js/cloud.js"></script>
 <script defer src="js/split.js"></script>
+<script defer src="js/storage.js"></script>
 <script defer src="js/notes-page.js"></script>
 <script defer src="js/ai-mark.js"></script>
 <script defer src="js/ai.js"></script>

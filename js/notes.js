@@ -84,11 +84,38 @@ const renderMd=body=>MD.renderMd(body,MDO);
 const typeset=el=>{if(typeof MATH!=='undefined')MATH.typeset(el);if(window.ATT)ATT.resolve(el);};
 
 /* ===== LISTE ===== */
+let listKb=-1;
+function listItems(){return [...$('list').querySelectorAll('.note-item')];}
+function markKb(i){
+  const its=listItems();if(!its.length){listKb=-1;return;}
+  listKb=((i%its.length)+its.length)%its.length;
+  its.forEach((el,j)=>el.classList.toggle('kb',j===listKb));
+  its[listKb].scrollIntoView({block:'nearest'});
+}
 function matchQuery(n){if(!query)return true;const q=norm(query);
   return norm(n.title).includes(q)||norm(n.body).includes(q)||(n.tags||[]).some(t=>norm(t).includes(q));}
 function renderList(){withTitles(renderList0);}
 function renderList0(){
-  const host=$('list');
+  const host=$('list');listKb=-1;
+  /* v16 : avec une requête, on réutilise SEARCH (sans accents, classé, extrait surligné). Sans requête, la liste habituelle. */
+  if(query.trim()&&window.SEARCH){
+    let list=SEARCH.notes(query,1e9).list;
+    if(tagFilter)list=list.filter(x=>(x.tags||[]).includes(tagFilter));
+    if(!list.length){host.innerHTML='<div class="list-empty">Aucune note pour ce filtre.</div>';if(window.AINOTES)AINOTES.semantic(query,host,[]);return;}
+    host.setAttribute('role','listbox');host.setAttribute('aria-label','Résultats de recherche');
+    host.innerHTML=list.map(x=>{
+      const n=data.notes[x.id];if(!n)return'';
+      return'<div class="note-item hit'+(x.id===data.openId?' active':'')+'" data-id="'+esc(x.id)+'" role="option" aria-selected="'+(x.id===data.openId)+'">'+
+        '<h4>'+(n.pinned?'<span class="pin" title="Épinglée">*</span> ':'')+x.titleHtml+'</h4>'+
+        (x.snip?'<div class="note-snip">'+x.snip+'</div>':'')+
+        '<div class="meta"><span>'+fmtDate(n.updated)+'</span>'+
+        ((x.tags||[]).length?'<span class="dot"></span><span>'+esc(x.tags.join(' · '))+'</span>':'')+
+        '</div></div>';
+    }).join('');
+    if(window.AINOTES)AINOTES.semantic(query,host,list.map(x=>x.id));
+    return;
+  }
+  host.removeAttribute('role');host.removeAttribute('aria-label');
   let ns=allNotes().filter(n=>matchQuery(n)&&(!tagFilter||(n.tags||[]).includes(tagFilter)));
   ns.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||b.updated-a.updated);   // épinglées d'abord
   if(!ns.length){host.innerHTML='<div class="list-empty">Aucune note'+(query||tagFilter?' pour ce filtre.':' — crée la première.')+'</div>';if(window.AINOTES)AINOTES.semantic(query,host,[]);return;}
@@ -467,6 +494,12 @@ function bakBar(){
 /* ===== ÉVÉNEMENTS ===== */
 function wire(){
   $('search').oninput=e=>{query=e.target.value;renderList();};
+  $('search').addEventListener('keydown',e=>{
+    const its=listItems();if(!its.length)return;
+    if(e.key==='ArrowDown'){e.preventDefault();markKb(listKb<0?0:listKb+1);}
+    else if(e.key==='ArrowUp'){e.preventDefault();markKb(listKb<0?its.length-1:listKb-1);}
+    else if(e.key==='Enter'){e.preventDefault();const el=its[Math.max(listKb,0)]||its[0];if(el)openNote(el.dataset.id);}
+  });
   $('newBtn').onclick=()=>{const v=$('tplSel').value;newNote(null,v);$('tplSel').value='';};
   $('titleIn').oninput=()=>{liveSave();renderList();};
   $('tagsIn').oninput=()=>{liveSave();renderTags();};
@@ -550,7 +583,8 @@ function openNoteFromGraph(n){if(G.focus)setFocus(null);setView('editor');$$('.s
   if(!data.openId)data.openId=allNotes().sort((a,b)=>b.updated-a.updated)[0]?.id||null;
   G.canvas=$('graph');G.ctx=G.canvas.getContext('2d');
   const hh=location.hash.slice(1);if(hh&&data.notes[hh])data.openId=hh;
-  wire();renderAll();fsRestore();
+  const qq=new URLSearchParams(location.search).get('q');if(qq)query=qq;
+  wire();if(qq)$('search').value=qq;renderAll();fsRestore();
   if(/[?&]print=1/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash);setTimeout(printNote,300);}   // « Exporter PDF » depuis le panneau
   addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;if(!sessionStorage.getItem('averse-tests')&&localStorage.getItem('averse-tests-backup'))return;   // v5 : tests.html tourne dans un autre onglet -> on n'avale pas ses notes de test
   try{const d=JSON.parse(e.newValue);if(mergeNotes(d))renderAll();}catch(x){}});

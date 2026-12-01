@@ -7,7 +7,44 @@
    Ouvert par : liens [data-feedback-btn] (pied de page, carnet), la recherche (« signaler », « bug », « idée »…),
    le clic droit (dernière entrée de chaque menu AVERSE). */
 const FEEDBACK=(function(){
-const VERSION='v9 (cache averse-v17)';   // à mettre à jour avec sw.js
+/* Version lue depuis le nom du cache SW (const CACHE dans sw.js) : plus de chaîne figée à oublier. */
+let VERSION='';
+function labelOf(cache){
+  const m=/^averse-(v\d+)$/.exec(cache||'');
+  return m?m[1]+' (cache '+cache+')':'';
+}
+async function readCacheName(){
+  try{
+    const keys=await caches.keys();
+    const app=keys.filter(k=>/^averse-v\d+$/.test(k)).sort((a,b)=>+a.replace(/\D/g,'')-+b.replace(/\D/g,'')).pop();
+    if(app)return app;
+  }catch(e){}
+  try{
+    const ctl=navigator.serviceWorker&&navigator.serviceWorker.controller;
+    if(ctl){
+      const name=await new Promise(res=>{
+        const t=setTimeout(()=>res(''),400);
+        const on=e=>{if(e.data&&e.data.type==='averse-cache'&&e.data.cache){clearTimeout(t);navigator.serviceWorker.removeEventListener('message',on);res(e.data.cache);}};
+        navigator.serviceWorker.addEventListener('message',on);
+        ctl.postMessage({type:'averse-cache'});
+      });
+      if(name)return name;
+    }
+  }catch(e){}
+  try{
+    const txt=await fetch(new URL('sw.js',location.href),{cache:'no-store'}).then(r=>r.ok?r.text():'');
+    const m=txt.match(/const CACHE\s*=\s*['"](averse-v\d+)['"]/);
+    if(m)return m[1];
+  }catch(e){}
+  return'';
+}
+async function detectVersion(){
+  const n=await readCacheName();
+  if(n)VERSION=labelOf(n);
+  if(!VERSION)VERSION='cache encore inconnu';
+  return VERSION;
+}
+const ready=detectVersion();
 const MAXURL=6000;
 const TYPES=[['bug','Bug','Quelque chose ne marche pas'],['idée','Idée','Une amélioration, un nouvel outil'],['demande','Demande','Une question, un besoin']];
 const S=()=>typeof SITE!=='undefined'?SITE:{};
@@ -20,7 +57,7 @@ function tech(){
   const r=document.documentElement,mm=q=>!!(window.matchMedia&&matchMedia(q).matches);
   const ua=navigator.userAgent.replace(/[\r\n]/g,' ').slice(0,300);
   return[
-    ['Version','AVERSE '+VERSION],
+    ['Version','AVERSE '+(VERSION||'…')],
     ['Navigateur',ua],
     ['Langue',navigator.language||'?'],
     ['Écran',screen.width+'×'+screen.height+' (fenêtre '+innerWidth+'×'+innerHeight+', ×'+(devicePixelRatio||1)+')'],
@@ -84,12 +121,12 @@ function open(pre){
   const val=()=>({type:(f.querySelector('input[name=fbType]:checked')||{}).value,title:q('#fbTitle').value,message:q('#fbMsg').value,tech:q('#fbTech').checked});
   f.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;e.preventDefault();
     if(b.dataset.f==='x')close();
-    else if(b.dataset.f==='see'){const l=q('#fbTechList');l.hidden=!l.hidden;l.textContent=tech().map(([k,v])=>k+' : '+v).join('\n');}
+    else if(b.dataset.f==='see'){const l=q('#fbTechList');l.hidden=!l.hidden;(async()=>{await ready;l.textContent=tech().map(([k,v])=>k+' : '+v).join('\n');})();}
     else if(b.dataset.f==='mail'){if(!q('#fbTitle').value.trim()){q('#fbTitle').focus();return;}const m=mailto(val());if(m){location.href=m;close();}}
   });
-  f.addEventListener('submit',e=>{e.preventDefault();
+  f.addEventListener('submit',async e=>{e.preventDefault();
     if(!q('#fbTitle').value.trim()){q('#fbTitle').focus();return;}
-    const r=url(val());FEEDBACK.last=r;
+    await ready;const r=url(val());FEEDBACK.last=r;
     FEEDBACK.opener(r.url);   // (avec noopener, window.open renvoie toujours null : on ne peut pas savoir si c'est bloqué)
     if(r.cut){const c=q('#fbCut');c.hidden=false;c.textContent='Message raccourci dans le lien : colle la fin directement sur GitHub.';}
     toast('Ticket prérempli ouvert sur GitHub');if(!r.cut)close();
@@ -98,7 +135,7 @@ function open(pre){
   return f;
 }
 document.addEventListener('click',e=>{const a=e.target.closest('[data-feedback-btn]');if(a){e.preventDefault();open();}});
-return{open,close,url,body,mailto,tech,TYPES,VERSION,MAXURL,last:null,
+return{open,close,url,body,mailto,tech,TYPES,get VERSION(){return VERSION;},ready,MAXURL,last:null,
   opener:u=>window.open(u,'_blank','noopener')};   // remplaçable (tests : on ne quitte pas la page)
 })();
 window.FEEDBACK=FEEDBACK;

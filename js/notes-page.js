@@ -56,4 +56,27 @@
   }
   window.barScroll={update:()=>{placeBar();syncDot();}};
   syncDot();
+
+  /* v16 : mode lecture — préférence globale (comme le thème) : on lit souvent plusieurs notes d'affilée */
+  const READ_KEY='averse-read';
+  function readOn(){return document.documentElement.dataset.read==='1';}
+  function applyRead(on){
+    if(on)document.documentElement.dataset.read='1';else delete document.documentElement.dataset.read;
+    try{localStorage.setItem(READ_KEY,on?'1':'0');}catch(e){}
+    document.querySelectorAll('[data-read-btn]').forEach(b=>{
+      b.textContent=on?'Éditer':'Lecture';
+      b.setAttribute('aria-pressed',on?'true':'false');
+    });
+    const ti=$('titleIn'),ta=$('tagsIn');
+    if(ti){ti.readOnly=!!on;if(ta)ta.readOnly=!!on;}
+  }
+  function toggleRead(){
+    const on=!readOn();
+    if(on&&typeof setView==='function')try{/* rester dans l'éditeur */const ed=document.querySelector('.seg [data-v="editor"]');if(ed)ed.click();}catch(e){}
+    applyRead(on);
+  }
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-read-btn]');if(!b)return;e.preventDefault();toggleRead();});
+  applyRead((()=>{try{return localStorage.getItem(READ_KEY)==='1';}catch(e){return false;}})());
+  window.READ={on:readOn,toggle:toggleRead,apply:applyRead};
 })();
+

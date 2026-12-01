@@ -162,3 +162,15 @@ html[data-theme="papier"] .sh-info.warn{color:#7a4d0c}
   /* les sorties des outils : un long libellé passe à la ligne au lieu de déborder */
   .out .line>span:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 }
+
+/* v16 : panneau Stockage */
+.st-dlg{width:min(520px,100%);max-height:86vh;overflow:auto;padding:20px 22px}
+.st-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.st-head .ctx-dt{margin:0}
+.st-lead,.st-hint,.st-wait{font-size:.8rem;line-height:1.6;color:var(--fg-soft);margin:0 0 12px}
+.st-sec{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-faint);margin:16px 0 8px}
+.st-row{display:grid;grid-template-columns:1fr auto auto;gap:8px 12px;align-items:center;font-size:.8rem;padding:6px 0;border-bottom:1px solid var(--line)}
+.st-lab{color:var(--fg-soft)}.st-val{color:var(--fg);font-variant-numeric:tabular-nums}
+.st-del{padding:4px 10px;font-size:.68rem;min-height:36px}
+.st-acts{justify-content:flex-start;margin:12px 0 0}
+.res-all{color:var(--fg);text-decoration:underline;text-underline-offset:2px;letter-spacing:0;text-transform:none;font-size:.72rem}
