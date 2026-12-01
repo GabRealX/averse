@@ -490,3 +490,34 @@ html.dw-lock,html.dw-lock body{overflow:hidden;overscroll-behavior:none}
 .bak-row{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0 4px}
 .bak-bar summary{cursor:pointer;color:var(--fg-faint);margin-top:6px}
 .bak-bar p{margin:6px 0 0}
+
+/* v16 : extrait surligné dans la liste, et mode lecture */
+.note-item .note-snip{font-size:.72rem;line-height:1.45;color:var(--fg-soft);margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.note-item .note-snip mark,.note-item h4 mark{background:rgba(var(--acc-rgb),.26);color:var(--fg);padding:0 1px}
+.note-item.kb{outline:1px solid var(--fg);outline-offset:-1px}
+.note-item.hit h4{text-transform:none}
+.read-btn{margin-left:auto}
+
+/* mode lecture : l'éditeur disparaît, l'aperçu prend toute la largeur, ~70ch, typo plus posée.
+   Préférence globale (averse-read), pas par note. */
+html[data-read="1"] #paneWrite,
+html[data-read="1"] #splitPanes,
+html[data-read="1"] .panes-tabs{display:none!important}
+html[data-read="1"] .panes{grid-template-columns:1fr}
+html[data-read="1"] #splitSouth,
+html[data-read="1"] #edSouth{display:none!important}
+html[data-read="1"] #edBody,html[data-read="1"] #edBody #panes{min-height:0}
+html[data-read="1"] #panePrev{display:block!important;padding:28px 16px 48px;overflow:auto}
+html[data-read="1"] #preview{max-width:70ch;margin:0 auto}
+html[data-read="1"] .rendered p,
+html[data-read="1"] .rendered li,
+html[data-read="1"] .rendered blockquote{font-size:1.05rem;line-height:1.7}
+html[data-read="1"] .rendered h1,
+html[data-read="1"] .rendered h2,
+html[data-read="1"] .rendered h3{font-family:var(--display);text-transform:none;letter-spacing:.01em;line-height:1.25;font-weight:500}
+html[data-read="1"] .rendered h1{font-size:1.85rem}
+html[data-read="1"] .rendered h2{font-size:1.35rem}
+html[data-read="1"] .title-in[readonly],html[data-read="1"] .tags-in[readonly]{opacity:.9;cursor:default}
+@media (max-width:799px){
+  #readBtn.read-btn{display:none!important} /* le bouton est dans le menu ⋯ */
+}

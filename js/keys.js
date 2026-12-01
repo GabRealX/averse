@@ -19,7 +19,7 @@ const LIST={
   index:[['Partout',[['/','aller à la recherche'],['?','cette aide'],[C+'|K','recherche (même dans un champ)'],[C+'|J','panneau de notes'],['clic droit','copier, envoyer, ajouter au carnet'],['Maj|clic droit','menu habituel du navigateur'],['Échap','revenir en arrière']]],
          ['Dans un outil',[[C+'|Entrée','lancer / recalculer'],[C+'|Maj|C','copier le résultat'],['-> Envoyer vers…','passer le résultat à un autre outil'],['Échap','retour à la recherche']]],
          ['Accueil',[['^|v','choisir un outil'],['Entrée','ouvrir'],[C+'|V','coller : AVERSE devine l\'outil']]]],
-  notes:[['Carnet',[['/','chercher dans les notes'],[C+'|K','recherche globale (outils, notes, mémo)'],['?','cette aide'],['clic droit','copier, envoyer vers un outil…'],['Échap','retour à l\'accueil (hors champ)']]]],
+  notes:[['Carnet',[['/','chercher dans les notes'],['^|v','choisir une note (depuis la recherche)'],['Entrée','ouvrir la note'],[C+'|Maj|L','mode lecture / édition'],[C+'|K','recherche globale (outils, notes, mémo)'],['?','cette aide'],['clic droit','copier, envoyer vers un outil…'],['Échap','retour à l\'accueil (hors champ)']]]],
   autre:[['Partout',[['/','aller à la recherche'],[C+'|K','recherche globale'],['?','cette aide'],[C+'|J','panneau de notes'],['Échap','retour à l\'accueil']]]]
 };
 
@@ -69,6 +69,7 @@ addEventListener('keydown',e=>{
   if(mod&&!e.shiftKey&&e.key.toLowerCase()==='k'&&page!=='index'){e.preventDefault();location.href='index.html#/';return;}
   if(mod&&!e.shiftKey&&e.key==='Enter'&&tool()){e.preventDefault();NOXE.runMain();return;}
   if(mod&&e.shiftKey&&e.key.toLowerCase()==='c'&&tool()){e.preventDefault();NOXE.copyMain();return;}
+  if(mod&&e.shiftKey&&e.key.toLowerCase()==='l'&&page==='notes'){e.preventDefault();if(window.READ)READ.toggle();return;}
   /* Échap hors outil, sur le carnet / à propos : retour à l'accueil (jamais quand une fenêtre est ouverte ou qu'on écrit) */
   if(e.key==='Escape'&&page!=='index'&&!inField&&!document.querySelector('[aria-modal="true"],.modal-overlay')){
     e.preventDefault();location.href='index.html';

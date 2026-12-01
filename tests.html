@@ -26,7 +26,7 @@ addEventListener('pagehide',()=>{try{const r=localStorage.getItem('averse-tests-
 <script src="js/tools/dev.js"></script><script src="js/tools/texte.js"></script><script src="js/tools/memo.js"></script>
 <script src="js/tools/encodage.js"></script><script src="js/tools/pdf.js"></script><script src="js/tools/carnet.js"></script><script src="js/tools/image.js"></script><script src="js/tools/editeur.js"></script><script src="js/tools/ocr.js"></script>
 <script src="js/vault.js"></script><script src="js/attach.js"></script><script src="js/backup.js"></script><script src="js/tools/sauvegarde.js"></script><script src="js/detect.js"></script>
-<script src="js/math.js"></script><script src="js/ctxmenu.js"></script><script src="js/search.js"></script><script src="js/md.js"></script><script src="js/share.js"></script><script src="js/ai-mark.js"></script>
+<script src="js/math.js"></script><script src="js/ctxmenu.js"></script><script src="js/search.js"></script><script src="js/storage.js"></script><script src="js/md.js"></script><script src="js/share.js"></script><script src="js/ai-mark.js"></script>
 <link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/circuit.css">
 <script>
 /* Ouvre chaque outil comme le ferait un clic, remplit les champs, et compare avec des résultats vérifiés à la main.
@@ -722,7 +722,9 @@ T('Synchro Gist (v6) : un modèle de note part chiffré avec les notes ; rien de
   await W.cloudSync.sync('t');                               // relit le Gist (après un envoi, l'etag est remis à zéro) : AUCUN renvoi attendu
   const n=GH.log.length;await W.cloudSync.sync('t');const l=GH.log.slice(n);if(l.length!==1||!l[0].inm)throw new Error('pas 304 : '+JSON.stringify(l));
   await otherDevice(d=>{d.templates.items.tel={id:'tel',name:'Du téléphone',title:'',body:'',updated:Date.now()};});
-  await W.cloudSync.sync('t');if(!W.TPL.get('tel'))throw new Error('modèle distant pas reçu');});
+  await W.cloudSync.sync('t');
+  /* comme plus haut : sur mobile le coffre peut arriver juste après le retour de sync() */
+  await until(()=>W.TPL.get('tel'),4000).catch(()=>{throw new Error('modèle distant pas reçu');});});
 /* ---- v9 : synchro moins fréquente, avant de partir, pièces jointes chiffrées, conflit à la même milliseconde ---- */
 const idle=async()=>{const CM=W.cloudDebug.M;clearTimeout(CM.t);for(let i=0;i<12;i++){await W.cloudSync.sync('t');await sleep(120);if(!CM.busy&&!CM.again&&!W.cloudSync.pending())return;}throw new Error('synchro jamais au repos ('+W.cloudSync.status()+')');};
 T('Synchro Gist (v9) : rien n\'a changé -> AUCUNE requête (ouvrir/relire des notes) ; coup d\'œil = lecture conditionnelle (304)',async()=>{await idle();
@@ -932,16 +934,16 @@ T('Recherche : notes en texte intégral, sans accents, extrait surligné, échap
     if(SEARCH.notes('ospf chemin').list[0].snip.indexOf('<mark>OSPF</mark>')<0)throw new Error('casse');
     if(SEARCH.notes('zzz').total)throw new Error('faux positif');
   }finally{restoreLS(S);SEARCH.reset();}});
-T('Recherche : rapide avec 600 notes ; seule la note modifiée est recalculée',async()=>{const S=snap();
+T('Recherche : rapide avec 1000 notes ; seule la note modifiée est recalculée',async()=>{const S=snap();
   try{
     const W2=['réseau','routeur','commutateur','adresse','masque','passerelle','protocole','élève','sécurité','système','fichier','mémoire'];
-    const L=[];for(let i=0;i<600;i++){let b='';for(let k=0;k<220;k++)b+=W2[(i*7+k*13)%W2.length]+(k%17?' ':'.\n');L.push({title:'Note '+i+' '+W2[i%12],body:b+(i===437?' aiguille-unique':'')});}
+    const L=[];for(let i=0;i<1000;i++){let b='';for(let k=0;k<220;k++)b+=W2[(i*7+k*13)%W2.length]+(k%17?' ':'.\n');L.push({title:'Note '+i+' '+W2[i%12],body:b+(i===437?' aiguille-unique':'')});}
     sNotes(L);SEARCH.reset();
     let t0=performance.now();SEARCH.notes('x');const build=performance.now()-t0;
     t0=performance.now();let r;for(let k=0;k<10;k++)r=SEARCH.notes('aiguille unique');const q=(performance.now()-t0)/10;
     if(r.total!==1||r.list[0].title!=='Note 437 passerelle')throw new Error('pas trouvée');
     t0=performance.now();for(let k=0;k<10;k++)SEARCH.notes('securite systeme');const q2=(performance.now()-t0)/10;
-    if(q>60||q2>120)throw new Error('trop lent : '+q.toFixed(1)+' / '+q2.toFixed(1)+' ms');
+    if(q>80||q2>180)throw new Error('trop lent : '+q.toFixed(1)+' / '+q2.toFixed(1)+' ms');
     const d=getLS('noxe-notes');d.notes.s3.body='modifiée aiguille2';d.notes.s3.updated=99999;setLS('noxe-notes',d);
     const f0=SEARCH.stats.folded;if(SEARCH.notes('aiguille2').total!==1)throw new Error('modif pas vue');
     if(SEARCH.stats.folded-f0!==1)throw new Error((SEARCH.stats.folded-f0)+' notes recalculées');
@@ -968,6 +970,74 @@ T('Recherche (accueil) : résultats groupés Outils / Notes / Mémo, extraits, c
     wkey(q,'Enter');await until(()=>N.current()==='memo');if(W.document.getElementById('mq').value!=='ssh')throw new Error('mémo pas filtré');
     has(W.document.getElementById('mbody').textContent,'SSH');
   }finally{F.remove();restoreLS(S);}});
+
+
+T('Recherche (carnet) : extrait surligné, sans accents, clavier v Entrée ; lien « tout voir » depuis l\'accueil',async()=>{const S=snap();
+  try{
+    const many=Array.from({length:12},(_,i)=>({id:'n'+i,title:'Note '+i,body:'texte banal '+i,tags:[]}));
+    sNotes([{id:'r1',title:'Cours réseau',body:'Le protocole OSPF calcule le plus court chemin.',tags:['réseau']},
+      {id:'r2',title:'Divers',body:'On reparle du RÉSEAU ici.',tags:[]},...many]);
+    await frame('notes.html',()=>W.SEARCH&&W.document.getElementById('search')&&W.document.getElementById('list').children.length);
+    const d=W.document,q=d.getElementById('search');
+    q.value='reseau';q.dispatchEvent(new W.Event('input',{bubbles:true}));await W.sleep?W.sleep(0):0;await sleep(30);
+    const items=[...d.querySelectorAll('#list .note-item')];
+    if(items.length!==2)throw new Error('résultats : '+items.length+' / '+d.getElementById('list').innerHTML.slice(0,200));
+    if(!items[0].querySelector('mark')||!/réseau/i.test(items[0].querySelector('mark').textContent))throw new Error('titre pas surligné');
+    if(!items[1].querySelector('.note-snip mark'))throw new Error('extrait pas surligné');
+    wkey(q,'ArrowDown');if(!items[0].classList.contains('kb')&&!d.querySelector('#list .note-item.kb'))throw new Error('flèche');
+    const id=d.querySelector('#list .note-item.kb').dataset.id;
+    wkey(q,'Enter');await until(()=>W.notesDebug.data.openId===id);
+    F.remove();
+    /* accueil : plus de 8 notes -> lien vers le carnet préfiltré */
+    await frame('index.html#/',()=>{try{return !!(W.SEARCH&&W.document.getElementById('q'));}catch(e){return false;}});
+    const qq=W.document.getElementById('q');qq.value='note';qq.dispatchEvent(new W.Event('input',{bubbles:true}));
+    const all=W.document.querySelector('a.res-all');if(!all||!/q=note/.test(all.getAttribute('href')||''))throw new Error('lien tout voir : '+(all&&all.href));
+  }finally{if(F)F.remove();restoreLS(S);SEARCH.reset();}});
+
+T('Carnet (v16) : mode lecture — éditeur masqué, aperçu ~70ch, mémorisé globalement, bouton dans ⋯',async()=>{const S=snap();
+  try{
+    try{localStorage.removeItem('averse-read');}catch(e){}
+    sNotes([{id:'lec_a',title:'Lecture Scrum',body:'# Scrum\n\nLe Scrum est un cadre de travail pour développer, livrer et maintenir des produits complexes. '.repeat(8)}]);
+    await frame('notes.html#lec_a',()=>W.READ&&W.document.getElementById('preview')&&W.document.getElementById('paneWrite'));
+    const d=W.document,h=d.documentElement;
+    if(h.dataset.read==='1')throw new Error('lecture déjà active');
+    if(!d.querySelector('#moreMenu [data-read-btn]'))throw new Error('pas dans le menu ⋯');
+    W.READ.toggle();
+    if(h.dataset.read!=='1')throw new Error('pas activé');
+    if(W.getComputedStyle(d.getElementById('paneWrite')).display!=='none')throw new Error('éditeur encore visible');
+    if(W.getComputedStyle(d.getElementById('splitPanes')).display!=='none')throw new Error('séparateur encore visible');
+    const prev=d.getElementById('preview'),cs=W.getComputedStyle(prev);
+    const probe=d.createElement('span');probe.style.cssText='position:absolute;visibility:hidden;font:'+cs.font;probe.textContent='0000000000';d.body.appendChild(probe);
+    const ch=probe.getBoundingClientRect().width/10;probe.remove();
+    const px=parseFloat(cs.maxWidth);
+    if(!(px>0)||Math.abs(px-70*ch)>3)throw new Error('largeur : '+cs.maxWidth+' (70ch='+(70*ch).toFixed(1)+'px)');
+    if(d.getElementById('titleIn').readOnly!==true)throw new Error('titre encore éditable');
+    if(W.localStorage.getItem('averse-read')!=='1')throw new Error('pas mémorisé');
+    const lab=d.querySelector('[data-read-btn]').textContent;if(!/Éditer|Editer/.test(lab))throw new Error('libellé : '+lab);
+    F.remove();
+    await frame('notes.html#lec_a',()=>W.READ&&W.document.documentElement.dataset.read);
+    if(W.document.documentElement.dataset.read!=='1')throw new Error('préférence perdue au rechargement');
+    W.READ.toggle();if(W.document.documentElement.dataset.read==='1')throw new Error('pas désactivé');
+  }finally{try{W.localStorage.removeItem('averse-read');}catch(e){}if(F)F.remove();restoreLS(S);}});
+
+T('Stockage : panneau depuis le pied de page, tailles, vider un cache lourd ne touche pas aux notes',async()=>{const S=snap();
+  try{
+    sNotes([{id:'st_a',title:'À garder',body:'cette note doit rester'}]);
+    await frame('index.html#/',()=>W.STORE&&W.document.querySelector('[data-storage-btn]'));
+    const before=JSON.stringify(W.localStorage.getItem('noxe-notes'));
+    const dbs0=W.indexedDB.databases?((await W.indexedDB.databases()).map(d=>d.name||'').sort()):null;
+    W.document.querySelector('[data-storage-btn]').click();
+    const dlg=W.document.getElementById('storeDlg');if(!dlg)throw new Error('panneau');
+    await until(()=>!/Mesure en cours/.test(dlg.textContent),8000);
+    has(dlg.textContent,'Notes','Caches','Bibliothèques','OCR','Modèle IA','persistant');
+    if(!/Ko|Mo|o/.test(dlg.textContent))throw new Error('pas de taille : '+dlg.textContent.slice(0,200));
+    /* vider un cache inexistant (ou vide) ne doit pas casser ni effacer les notes */
+    await W.STORE.clearNames(['averse-vendor-1']);
+    if(!/À garder/.test(W.localStorage.getItem('noxe-notes')||''))throw new Error('notes perdues');
+    if(dbs0){const dbs1=(await W.indexedDB.databases()).map(d=>d.name||'').sort();
+      if(dbs1.join()!==dbs0.join())throw new Error('base inventée : '+dbs1.join(',')+' (avant '+dbs0.join(',')+')');}
+    const x=dlg.querySelector('[data-x]');if(x)x.click();if(W.document.getElementById('storeDlg'))throw new Error('pas fermé');
+  }finally{if(F)F.remove();restoreLS(S);}});
 
 T('Modèles : créer, variables {{date}} {{titre}} {{année}}…, inconnue gardée, supprimer (pierre tombale)',async()=>{const S=snap();
   try{
@@ -1158,9 +1228,13 @@ T('Signaler : message énorme -> adresse < 6000 car., raccourcie proprement (emo
       const r=W.FEEDBACK.url({type:'bug',title:'Long',message:big,tech:true});
       if(r.url.length>6000||!r.cut)throw new Error('longueur '+r.url.length);
       const b=new URL(r.url).searchParams.get('body');has(b,'message raccourci','Infos techniques');}
+    await W.FEEDBACK.ready;const ver=W.FEEDBACK.VERSION;
     const sm=W.FEEDBACK.url({type:'bug',title:'Court',message:'ok',tech:true});if(sm.cut)throw new Error('court raccourci');
+    if(!/^v\d+ \(cache averse-v\d+\)$/.test(ver)||ver==='v9 (cache averse-v17)')throw new Error('version : '+ver);
+    const sw=await(await W.fetch('sw.js')).text(),cm=sw.match(/const CACHE\s*=\s*['"](averse-v\d+)['"]/);
+    if(!cm||ver!==cm[1].replace('averse-','')+' (cache '+cm[1]+')')throw new Error('version désynchronisée : '+ver+' / '+(cm&&cm[1]));
     const b=new URL(sm.url).searchParams.get('body'),tl=W.FEEDBACK.tech().map(x=>x.join(':')).join('\n');
-    has(b,'AVERSE v9','index.html · outil : json',navigator.userAgent.slice(0,30));
+    has(b,'AVERSE '+ver,'index.html · outil : json',navigator.userAgent.slice(0,30));
     for(const bad of ['SECRETNOTE','SECRETTITRE','ghp_','token','#/','password'])if(b.includes(bad)||tl.includes(bad))throw new Error('fuite : '+bad);
     W.location.hash='#/json?x=1';if(W.FEEDBACK.tech().some(x=>/[#?]/.test(x[1])&&x[0]==='Page'))throw new Error('page avec # ou ?');
   }finally{if(F)F.remove();restoreLS(S);}});
