@@ -2211,6 +2211,112 @@ T('Petit écran (v10) : carnet, accueil, IA, dessin à 320 px — cibles ≥ 44 
     if(bad.length)throw new Error(bad.slice(0,8).join(' ; ')+(bad.length>8?' … (+'+(bad.length-8)+')':''));
   }finally{if(F)F.remove();restoreLS(S);}});
 
+
+T('Markdown (v30) : [[Note|alias]] et [[Note#titre]] pointent vers le titre de la note',()=>{
+  const h=MD.render('voir [[Beta|la note]] et [[Beta#Intro]] et [[Gamma]]',{exists:t=>t==='Beta'});
+  if((h.match(/data-title="Beta"/g)||[]).length!==2)throw new Error('cible : '+h);
+  if(!/>la note</.test(h))throw new Error('alias : '+h);
+  if(!/class="wl missing"/.test(h)||!/data-title="Gamma"/.test(h))throw new Error('manquant : '+h);
+  const w=MD.wikiParse('Cours réseau#OSPF|le proto');if(w.title!=='Cours réseau'||w.label!=='le proto')throw new Error(JSON.stringify(w));
+});
+
+T('Barre de recherche (v30) : à 320 / 360 / 375 / 390 px, PHOTO et IA ne couvrent pas le champ, placeholder lisible',async()=>{
+  await frame('index.html#/',()=>{try{return !!(W.document.getElementById('q')&&W.document.getElementById('qAi')&&!W.document.getElementById('qAi').hidden);}catch(e){return false;}});
+  const overlap=(a,b)=>a.left<b.right-0.5&&a.right>b.left+0.5&&a.top<b.bottom-0.5&&a.bottom>b.top+0.5;
+  const bad=[];
+  for(const w of [320,360,375,390]){
+    F.style.width=w+'px';F.style.height='667px';await sleep(120);
+    const d=W.document,q=d.getElementById('q'),ph=d.getElementById('qPhoto'),ia=d.getElementById('qAi');
+    if(!q||!ph||!ia||ph.hidden||ia.hidden){bad.push(w+' : bouton manquant');continue;}
+    const qr=q.getBoundingClientRect(),pr=ph.getBoundingClientRect(),ir=ia.getBoundingClientRect();
+    if(overlap(qr,pr))bad.push(w+' : champ / PHOTO');
+    if(overlap(qr,ir))bad.push(w+' : champ / IA');
+    if(overlap(pr,ir))bad.push(w+' : PHOTO / IA');
+    if(w<=390&&q.placeholder!=='Rechercher…')bad.push(w+' : placeholder « '+q.placeholder+' »');
+    if(qr.width<100)bad.push(w+' : champ trop étroit '+qr.width);
+    if(d.documentElement.scrollWidth>d.documentElement.clientWidth+1)bad.push(w+' : défilement horizontal');
+    if(Math.min(pr.width,pr.height)<44||Math.min(ir.width,ir.height)<44)bad.push(w+' : cible < 44 px');
+  }
+  if(bad.length)throw new Error(bad.join(' ; '));
+  F.remove();
+});
+
+T('Bandeau (v30) : nouvelle version, Recharger envoie SKIP_WAITING, sauvegarde, un seul rechargement',async()=>{
+  await frame('notes.html',()=>W.averseUpdate&&W.notesFlush);
+  const d=W.document;let flushed=0,reloads=0,msg=null;
+  W.averseUpdate.onReload=()=>{reloads++;};
+  W.averseUpdate.setReloadWait(0);
+  const flush0=W.notesFlush;
+  W.notesFlush=()=>{flushed++;if(flush0)flush0();};
+  W.averseUpdate.simulate({waiting:{postMessage(m){msg=m;}},installing:null,addEventListener(){},update:()=>Promise.resolve()});
+  const bar=d.getElementById('swBar');if(!bar||bar.getAttribute('role')!=='status')throw new Error('bandeau');
+  has(bar.textContent,'Nouvelle version disponible','Recharger');
+  const btn=bar.querySelector('[data-sw-reload]');if(!btn||btn.getBoundingClientRect().height<40)throw new Error('bouton');
+  btn.click();
+  if(!msg||msg.type!=='SKIP_WAITING')throw new Error('message : '+JSON.stringify(msg));
+  if(!flushed)throw new Error('pas de sauvegarde avant reload');
+  await sleep(30);
+  if(reloads!==1)throw new Error('rechargements : '+reloads);
+  /* un 2e controllerchange / reloadOnce ne doit pas relancer */
+  W.averseUpdate.reloadOnce();W.averseUpdate.reloadOnce();
+  if(reloads!==1)throw new Error('boucle : '+reloads);
+  try{W.sessionStorage.removeItem('averse-sw-reloaded');}catch(e){}
+  F.remove();
+});
+
+T('Import Markdown (v30) : coffre Obsidian — titres, tags, liens, images, .obsidian/.trash ignorés, doublons',async()=>{const S=snap();
+  try{
+    sNotes([{id:'w0',title:'Welcome',body:'déjà là',tags:[],created:1,updated:1}]);
+    await frame('notes.html',()=>W.MDIMPORT&&W.notesApi&&W.ATT);
+    const png=await (async()=>{const c=d2();function d2(){const c=document.createElement('canvas');c.width=4;c.height=4;c.getContext('2d').fillRect(0,0,4,4);return c;}
+      const b=await new Promise(r=>c.toBlob(r,'image/png'));return b;})();
+    const E=[
+      {path:'Vault/.obsidian/app.json',text:'{"legacy":true}'},
+      {path:'Vault/.trash/poubelle.md',text:'# Poubelle\nne doit pas entrer'},
+      {path:'Vault/Welcome.md',text:'# Welcome\n\nLa page d\'accueil du coffre.\n'},
+      {path:'Vault/Cours/OSPF.md',text:'---\ntitle: Cours OSPF\ntags:\n  - réseau\n  - routage\ncreated: 2024-03-01\nupdated: 2024-06-15\n---\n\nLe protocole OSPF calcule le plus court chemin. Voir [[Liens|la fiche liens]] et [[Welcome#Intro]].\n\n#labo\n'},
+      {path:'Vault/Cours/Liens.md',text:'# Liens\n\nRetour vers [[Cours OSPF]].\n\n![[photo.png]] et une figure : ![schéma](../Assets/schema.png)\n'},
+      {path:'Vault/Assets/photo.png',file:new W.File([png],'photo.png',{type:'image/png'})},
+      {path:'Vault/Assets/schema.png',file:new W.File([png],'schema.png',{type:'image/png'})}
+    ];
+    const scan=await W.MDIMPORT.scan(E);
+    if(scan.notes.length!==3)throw new Error('notes : '+scan.notes.length+' '+scan.notes.map(n=>n.path).join(','));
+    if(scan.notes.some(n=>/\.obsidian|\.trash/.test(n.path)))throw new Error('ignorés pas ignorés');
+    const ospf=scan.notes.find(n=>n.title==='Cours OSPF');if(!ospf)throw new Error('titre frontmatter');
+    if(!ospf.tags.includes('réseau')||!ospf.tags.includes('labo'))throw new Error('tags : '+ospf.tags);
+    if(!/\[\[Liens\]\]/.test(ospf.body)||!/\[\[Welcome\]\]/.test(ospf.body))throw new Error('liens : '+ospf.body);
+    if(!ospf.created||ospf.created<1)throw new Error('date');
+    const liens=scan.notes.find(n=>n.title==='Liens');if(!liens||liens.atts.length!==2)throw new Error('images : '+(liens&&liens.atts.length));
+    const dups=W.MDIMPORT.dupsOf(scan.notes,Object.values(W.notesApi.all()));
+    if(dups.length!==1||dups[0].note.title!=='Welcome')throw new Error('doublons : '+dups.length);
+    const ign=await W.MDIMPORT.apply(scan,{onDup:'ignore'});
+    if(ign.ignored!==1||ign.created!==2)throw new Error('ignore : '+JSON.stringify(ign));
+    if(W.notesApi.byTitle('Welcome').body!=='déjà là')throw new Error('Welcome écrasé');
+    if(!W.notesApi.byTitle('Cours OSPF')||!W.notesApi.byTitle('Liens'))throw new Error('créées');
+    const body=W.notesApi.byTitle('Liens').body;
+    if(!/att:a/.test(body))throw new Error('pièces : '+body);
+    /* renommer */
+    const scan2=await W.MDIMPORT.scan(E);const ren=await W.MDIMPORT.apply(scan2,{onDup:'rename'});
+    if(!W.notesApi.byTitle('Welcome (2)'))throw new Error('rename');
+    /* remplacer */
+    const scan3=await W.MDIMPORT.scan([{path:'Vault/Welcome.md',text:'# Welcome\n\nversion coffre\n'}]);
+    const rep=await W.MDIMPORT.apply(scan3,{onDup:'replace'});
+    if(rep.replaced<1||W.notesApi.byTitle('Welcome').body.indexOf('version coffre')<0)throw new Error('replace : '+JSON.stringify(rep)+' / '+W.notesApi.byTitle('Welcome').body);
+  }finally{if(F)F.remove();restoreLS(S);}});
+
+T('Import Markdown (v30) : 500 fichiers restent rapides',async()=>{const S=snap();
+  try{
+    sNotes([]);
+    await frame('notes.html',()=>W.MDIMPORT&&W.notesApi);
+    const entries=[];for(let i=0;i<500;i++)entries.push({path:'Vault/n'+i+'.md',text:'---\ntitle: Fiche '+i+'\ntags: [import]\n---\n\n# Fiche '+i+'\n\nTexte '+i+' avec [[Fiche '+((i+1)%500)+']].\n'});
+    let t0=performance.now();const scan=await W.MDIMPORT.scan(entries);const sc=performance.now()-t0;
+    if(scan.notes.length!==500)throw new Error('notes : '+scan.notes.length);
+    t0=performance.now();const r=await W.MDIMPORT.apply(scan,{onDup:'rename'});const ap=performance.now()-t0;
+    if(r.created!==500)throw new Error('créées : '+r.created);
+    if(sc>200||ap>2000)throw new Error('trop lent : scan '+sc.toFixed(0)+' ms, import '+ap.toFixed(0)+' ms');
+    return 'scan '+sc.toFixed(0)+' ms, import '+ap.toFixed(0)+' ms';
+  }finally{if(F)F.remove();restoreLS(S);}});
+
 (async()=>{
   let ok=0,skip=0,run=0;const box=$('res');
   const only=new URLSearchParams(location.search).get('only');      // tests.html?only=Graphe : ne lance que les tests dont le nom contient ce mot

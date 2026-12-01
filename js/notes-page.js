@@ -5,8 +5,6 @@
    (Exporter, PDF, Partager, Modèle, Supprimer) sur téléphone. */
 (function(){
   const bn=$('blankNew');if(bn)bn.addEventListener('click',()=>$('newBtn').click());
-  if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-
   const mb=$('moreBtn'),mm=$('moreMenu'),mp=$('morePrimary'),row=document.querySelector('.bar-right');
   const mq=window.matchMedia('(max-width:799px)');
   function primaries(){

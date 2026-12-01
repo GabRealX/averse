@@ -324,10 +324,14 @@ if(typeof SITE!=='undefined'&&$('footerLinks'))
   r.onclick=e=>{e.preventDefault();if(window.rainToggle)rainToggle();lab();};lab();
 })();
 
-/* mode hors-ligne */
-if('serviceWorker' in navigator&&location.protocol!=='file:'){
-  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-}
+/* v30 : placeholder plus court sur petit écran, pour ne pas passer sous PHOTO / IA */
+(function(){
+  const q=$('q');if(!q)return;
+  const SHORT='Rechercher…',LONG=q.getAttribute('placeholder')||'Que veux-tu faire ?';
+  const apply=()=>{q.placeholder=matchMedia('(max-width:390px)').matches?SHORT:LONG;};
+  apply();
+  if(window.matchMedia)matchMedia('(max-width:390px)').addEventListener('change',apply);
+})();
 
 route();
 })();

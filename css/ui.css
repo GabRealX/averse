@@ -174,3 +174,16 @@ html[data-theme="papier"] .sh-info.warn{color:#7a4d0c}
 .st-del{padding:4px 10px;font-size:.68rem;min-height:36px}
 .st-acts{justify-content:flex-start;margin:12px 0 0}
 .res-all{color:var(--fg);text-decoration:underline;text-underline-offset:2px;letter-spacing:0;text-transform:none;font-size:.72rem}
+
+/* v30 : bandeau « nouvelle version » */
+.sw-bar{position:fixed;left:0;right:0;bottom:0;z-index:80;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--panel,var(--bg));border-top:1px solid var(--line-2);
+  color:var(--fg);font-size:.8rem;box-shadow:0 -8px 24px rgba(0,0,0,.25)}
+.sw-bar[hidden]{display:none}
+.sw-bar button{min-height:44px;min-width:44px}
+
+/* v30 : aperçu d'import Markdown */
+.mdi-dups{display:flex;flex-direction:column;gap:4px;margin:8px 0 12px;font-size:.8rem;color:var(--fg-soft)}
+.mdi-dups label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;width:auto}
+.mdi-dups input[type=radio]{width:20px;height:20px;padding:0;flex:none;margin:0;accent-color:var(--fg);border:0;background:none}
+.mdi-list{margin:0 0 12px;padding-left:1.2em;font-size:.76rem;color:var(--fg-soft);max-height:20vh;overflow:auto}

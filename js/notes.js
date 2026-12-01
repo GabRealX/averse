@@ -69,7 +69,7 @@ function withTitles(fn){
   try{return fn();}finally{TI=null;}
 }
 function wikiTargets(body){const out=[],re=/\[\[([^\]]+)\]\]/g;let m;
-  while((m=re.exec(body||''))){out.push(m[1].trim());}return out;}
+  while((m=re.exec(body||''))){const t=window.MD&&MD.wikiParse?MD.wikiParse(m[1]).title:m[1].trim();if(t)out.push(t);}return out;}
 function outLinks(note){const seen={},res=[];wikiTargets(note.body).forEach(t=>{const tg=byTitle(t);if(tg&&tg.id!==note.id&&!seen[tg.id]){seen[tg.id]=1;res.push(tg);}});return res;}
 function backlinks(note){const k=norm(note.title);return allNotes().filter(n=>n.id!==note.id&&wikiTargets(n.body).some(t=>norm(t)===k));}
 function allTags(){const s={};allNotes().forEach(n=>(n.tags||[]).forEach(t=>{s[t]=(s[t]||0)+1;}));return s;}
@@ -440,14 +440,23 @@ window.notesApi={
   current:()=>data.openId,get:id=>data.notes[id]||null,all:()=>data.notes,open:id=>openNote(id),
   insert:t=>{const b=$('bodyIn');if(!b||!data.notes[data.openId])return;const a=b.selectionStart!=null?b.selectionStart:b.value.length,z=b.selectionEnd!=null?b.selectionEnd:a;
     const pre=b.value.slice(0,a),sep=pre&&!pre.endsWith('\n')?'\n':'';b.value=pre+sep+t+'\n'+b.value.slice(z);b.selectionStart=b.selectionEnd=a+sep.length+t.length+1;liveSave();livePreview();},
-  create:(title,body,tags)=>{const id=uid();data.notes[id]={id,title:title||'Sans titre',body:body||'',tags:tags||[],created:now(),updated:now()};data.openId=id;save();renderAll();return id;},
+  create:(title,body,tags,meta)=>{const id=uid(),t=now();
+    const raw={id,title:title||'Sans titre',body:body||'',tags:tags||[],created:(meta&&meta.created)||t,updated:(meta&&meta.updated)||t};
+    const s=sanitizeNote(raw);if(!s)return null;data.notes[s.id]=s;data.openId=s.id;save();renderAll();return s.id;},
+  importBatch:jobs=>{const out={created:0,replaced:0,ids:[]};
+    (jobs||[]).forEach(n=>{
+      if(n.action==='replace'&&n.id&&data.notes[n.id]){const x=data.notes[n.id];x.title=n.title;x.body=n.body;x.tags=n.tags||[];if(n.created)x.created=n.created;x.updated=n.updated||now();out.replaced++;out.ids.push(n.id);}
+      else{const id=uid(),t=now(),raw={id,title:n.title||'Sans titre',body:n.body||'',tags:n.tags||[],created:n.created||t,updated:n.updated||t},s=sanitizeNote(raw);
+        if(!s){out.ids.push(null);return;}data.notes[s.id]=s;n.id=s.id;out.created++;out.ids.push(s.id);}
+    });if(out.created||out.replaced){save();renderAll();}return out;},
   update:(id,fn)=>{const n=data.notes[id];if(!n)return false;fn(n);n.updated=now();save();renderAll();return true;},
   remove:id=>{if(!data.notes[id])return false;(data.deleted||(data.deleted={}))[id]=now();delete data.notes[id];
     if(data.openId===id)data.openId=allNotes().sort((a,b)=>b.updated-a.updated)[0]?.id||null;save();renderAll();return true;},
-  render:b=>render(b),typeset:el=>typeset(el),preview:()=>livePreview(),cmp:(a,b)=>cmpNote(a,b)};
+  render:b=>render(b),typeset:el=>typeset(el),preview:()=>livePreview(),cmp:(a,b)=>cmpNote(a,b),
+  byTitle:t=>byTitle(t),flush:flushSave,renderAll:()=>renderAll()};
 /* v9 : la page se ferme -> ce qui est tapé (enregistrement différé de 250 ms) est écrit tout de suite ;
    fichier lié pas encore écrit -> le navigateur demande confirmation (rien si tout est à jour) */
-function flushSave(){if(saveT){clearTimeout(saveT);saveT=0;save();}}
+function flushSave(){if(saveT){clearTimeout(saveT);saveT=0;}save();}window.notesFlush=flushSave;
 addEventListener('beforeunload',e=>{flushSave();if(FS.h&&FS.dirty){e.preventDefault();e.returnValue='';}});
 addEventListener('pagehide',flushSave);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave();});

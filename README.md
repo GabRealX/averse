@@ -20,7 +20,7 @@ C’est une appli web : une fois ouverte dans le navigateur, tu peux l’ajouter
 - Sur Android : le bouton **Installer**, ou le menu du navigateur (« Ajouter à l’écran d’accueil »)
 - Sur iPhone ou iPad, dans Safari : bouton **Partager**, puis **Sur l’écran d’accueil**
 
-Ensuite, tu peux l’ouvrir sans réseau. Pour recevoir une nouvelle version, ferme puis rouvre l’appli (parfois deux fois).
+Ensuite, tu peux l’ouvrir sans réseau. Quand une nouvelle version est prête, un bandeau te propose de recharger.
 
 ## Tes données restent à toi
 

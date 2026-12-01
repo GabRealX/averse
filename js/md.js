@@ -13,6 +13,13 @@ let O=DEF;
 // N'autorise que des schémas sûrs (http/https/mailto/ancre/relatif). Bloque javascript:, data:, vbscript:…
 function safeUrl(u){const s=String(u==null?'':u).trim();
   return /^(https?:|mailto:|#|\/|\.|[^:]*$)/i.test(s)?s:'#';}
+/* [[Note]], [[Note|alias]], [[Note#titre]] -> titre de la note cible + libellé affiché */
+function wikiParse(raw){
+  const s=String(raw||'').trim().replace(/&(lt|gt|quot|amp);/g,(_,k)=>({lt:'<',gt:'>',quot:'"',amp:'&'}[k]));
+  const pipe=s.indexOf('|'),left=(pipe>=0?s.slice(0,pipe):s).trim(),alias=(pipe>=0?s.slice(pipe+1).trim():'');
+  const hash=left.indexOf('#'),title=(hash>=0?left.slice(0,hash):left).trim();
+  return{title,alias,label:alias||title};
+}
 function inline(text,opt){
   if(opt&&typeof opt==='object')O=Object.assign({},DEF,opt);   // v9 : pas l'index de .map(inline) (remettait les options à zéro dès la 2e ligne : [[liens]] « absents », images jointes)
   return esc(text).replace(
@@ -21,8 +28,8 @@ function inline(text,opt){
       if(code)return'<code>'+code.slice(1,-1)+'</code>';
       if(att){const mm=/^!\[([^\]]*)\]\(att:([\w-]+)\)$/.exec(att);
         return O.att?'<img class="att-img" data-att="'+mm[2]+'" alt="'+mm[1]+'">':'<span class="att-miss">[pièce jointe'+(mm[1]?' « '+mm[1]+' »':'')+' — non partagée]</span>';}
-      if(wiki){const t=wiki.slice(2,-2).trim().replace(/&(lt|gt|quot|amp);/g,(_,k)=>({lt:'<',gt:'>',quot:'"',amp:'&'}[k])),exist=O.exists(t);   // le texte a déjà été échappé : on le remet à l'état brut
-        return O.nowiki?'<span class="wl ro" title="Lien vers une autre note (non partagée)">'+esc(t)+'</span>':'<a class="wl'+(exist?'':' missing')+'" data-title="'+esc(t)+'">'+esc(t)+'</a>';}
+      if(wiki){const w=wikiParse(wiki.slice(2,-2).trim()),exist=O.exists(w.title);
+        return O.nowiki?'<span class="wl ro" title="Lien vers une autre note (non partagée)">'+esc(w.label)+'</span>':'<a class="wl'+(exist?'':' missing')+'" data-title="'+esc(w.title)+'">'+esc(w.label)+'</a>';}
       if(link){const mm=/\[([^\]]+)\]\(([^)]+)\)/.exec(link);
         return'<a href="'+safeUrl(mm[2])+'" target="_blank" rel="noopener">'+mm[1]+'</a>';}
       if(url)return'<a href="'+safeUrl(url)+'" target="_blank" rel="noopener">'+url+'</a>';
@@ -67,6 +74,6 @@ function renderMd(body,opt){
   }
   flushP();return html;
 }
-return{safeUrl,inline,render,renderMd};
+return{safeUrl,inline,render,renderMd,wikiParse};
 })();
 window.MD=MD;   // accessible aussi comme propriété de window (tests du carnet : la CSP y interdit eval)
