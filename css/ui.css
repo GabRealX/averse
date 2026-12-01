@@ -21,9 +21,6 @@
 .ctx-k{color:var(--fg-soft);margin-left:auto;padding-left:16px}
 .send-menu button>:last-child:not(:first-child){margin-left:auto;padding-left:16px}
 .ctx-sep{height:1px;background:var(--line);margin:4px 6px}
-html[data-style="ascii"] .send-menu,html[data-style="ascii"] .ctx,html[data-style="ascii"] .keys-box,html[data-style="ascii"] .ctx-dlg{border:1px dashed var(--fg-soft);box-shadow:none;border-radius:0}
-html[data-style="ascii"] .ctx button::before,html[data-style="ascii"] .send-menu button::before{content:">";width:2ch;flex:none;opacity:0}
-html[data-style="ascii"] .ctx button:focus::before,html[data-style="ascii"] .send-menu button:focus::before{opacity:1}
 
 /* petites boîtes du clic droit (renommer, confirmer, infos) */
 .ctx-ov,.keys-ov{position:fixed;inset:0;z-index:450;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}
@@ -47,7 +44,6 @@ html[data-style="ascii"] .ctx button:focus::before,html[data-style="ascii"] .sen
 .keys-row span:last-child{color:var(--fg-soft);text-align:right}
 .keys-box kbd{display:inline-block;min-width:1.4em;text-align:center;padding:2px 6px;border:1px solid var(--line-2);border-bottom-width:2px;font-family:var(--mono);font-size:.72rem;color:var(--fg)}
 .keys-foot{font-size:.66rem;color:var(--fg-soft);margin:14px 0 0}
-html[data-style="ascii"] .keys-box kbd{border-style:dashed}
 
 /* v6 — couleur d'accent (accent.js) : 8 pastilles + sélecteur libre + aperçu */
 .acc-dlg{width:min(460px,100%)}
@@ -76,8 +72,6 @@ html[data-style="ascii"] .keys-box kbd{border-style:dashed}
 .acc-info{font-size:.66rem;color:var(--fg-faint);margin:8px 0 0;min-height:1.2em}
 .acc-dlg .ctx-db button{background:transparent;border:1px solid var(--line-2);color:var(--fg-soft);font:inherit;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;padding:8px 12px;cursor:pointer}
 .acc-dlg .ctx-db button[type=submit]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-html[data-style="ascii"] .acc-sw button i{border-radius:0}
-html[data-style="ascii"] .acc-dlg .ctx-db button[type=submit]{background:transparent;color:var(--fg);border:1px dashed var(--fg)}
 
 /* ===== v6 : modèles de note (notes-tpl.js) et partage (share.js) ===== */
 .tpl-dlg,.share-dlg{width:min(560px,100%);max-height:calc(100vh - 40px);overflow-y:auto}
@@ -111,15 +105,10 @@ html[data-style="ascii"] .acc-dlg .ctx-db button[type=submit]{background:transpa
 .sh-info{font-size:.66rem;color:var(--fg-faint);margin:8px 0 0}
 .sh-info.warn{color:#f5c98b}.sh-info.bad{color:var(--bad)}
 .sh-btns{flex-wrap:wrap}
-html[data-style="ascii"] .tpl-b,html[data-style="ascii"] .tpl-dlg input,html[data-style="ascii"] .tpl-dlg textarea,html[data-style="ascii"] .sh-link{border-style:dashed;border-radius:0}
-html[data-style="ascii"] .tpl-b.primary{background:transparent;color:var(--fg);border:1px dashed var(--fg)}
-html[data-style="ascii"] .tpl-b.primary::before{content:'[ '}html[data-style="ascii"] .tpl-b.primary::after{content:' ]'}
-html[data-style="ascii"] .tpl-list li{border-bottom-style:dashed}
 /* recherche globale : extraits */
 .res-group{font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--fg-faint);padding:10px 14px 4px}
 .res-snip{display:block;font-size:.68rem;color:var(--fg-faint);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .res-item mark,.res-snip mark{background:rgba(var(--acc-rgb),.26);color:var(--fg);padding:0 1px;border-radius:1px}
-html[data-style="ascii"] .res-item mark,html[data-style="ascii"] .res-snip mark{background:transparent;text-decoration:underline;text-decoration-color:var(--fg);text-underline-offset:2px;color:var(--fg)}
 .sh-opt input{width:auto;padding:0}
 .res-t{min-width:0;flex:1;overflow:hidden}
 .res-note em,.res-memo em{align-self:flex-start;margin-top:2px;white-space:nowrap}
@@ -137,8 +126,6 @@ html[data-style="ascii"] .res-item mark,html[data-style="ascii"] .res-snip mark{
 .fb-see{background:none;border:0;color:var(--fg-faint);text-decoration:underline;cursor:pointer;font:inherit;font-size:.72rem;padding:0}
 .fb-techlist{white-space:pre-wrap;word-break:break-word;font-size:.68rem;color:var(--fg-faint);border:1px dashed var(--line-2);padding:8px;margin:4px 0;max-height:160px;overflow:auto}
 .res-cmd em{color:var(--fg)}
-html[data-style="ascii"] .fb-type{border-style:dashed;border-radius:0}
-html[data-style="ascii"] .fb-type:has(input:checked) b::before{content:'> '}
 /* v6 : un display:flex / inline-flex l'emporte sur l'attribut hidden -> on le rétablit pour les éléments v6 qu'on cache */
 .sh-key[hidden],.tpl-b[hidden],.sh-info[hidden],.fb-techlist[hidden]{display:none}
 html[data-theme="papier"] .sh-info.warn{color:#7a4d0c}

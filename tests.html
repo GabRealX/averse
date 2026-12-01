@@ -218,6 +218,7 @@ T('Sauvegarde : aller-retour complet, secrets exclus',async()=>{const S=snap(),t
     setLS('averse-in',{json:{j_in:'{"a":1}'},jwt:{w_in:JWT},qr:{q_in:'salut',q_pw:'motdepasse',q_hid:true},encodage:{h_in:JWT}});
     localStorage.setItem('averse-style','normal');localStorage.setItem('averse-rain','on');
     const {data,skipped}=BACKUP.build(),txt=JSON.stringify(data);
+    if(data.settings && 'style' in data.settings)throw new Error('style encore exporté');
     if(skipped!==3)throw new Error('secrets exclus : '+skipped);if(/motdepasse|eyJhbGci/.test(txt))throw new Error('un secret est dans le fichier');
     if(data.fields.jwt)throw new Error('JWT gardé');
     localStorage.clear();
@@ -226,7 +227,8 @@ T('Sauvegarde : aller-retour complet, secrets exclus',async()=>{const S=snap(),t
     const nd=getLS('noxe-notes');if(!nd.notes.n_a||nd.notes.n_a.title!=='Cours $x$'||!nd.notes.n_a.pinned)throw new Error('note : '+JSON.stringify(nd));
     if(getLS('averse-fav').join()!=='json,qr'||getLS('averse-recent').join()!=='url')throw new Error('favoris/récents');
     const f=getLS('averse-in');if(f.json.j_in!=='{"a":1}'||f.qr.q_in!=='salut'||f.qr.q_hid!==true||f.qr.q_pw)throw new Error(JSON.stringify(f));
-    if(localStorage.getItem('averse-style')!=='normal'||localStorage.getItem('averse-rain')!=='on')throw new Error('réglages');
+    if(localStorage.getItem('averse-rain')!=='on')throw new Error('réglages');
+    if(localStorage.getItem('averse-style'))throw new Error('ancienne clé de style encore présente');
     /* 2e import du même fichier : rien en double, la note n'est pas écrasée par plus ancien */
     BACKUP.apply(BACKUP.validate(JSON.parse(txt)).clean);if(getLS('averse-fav').length!==2)throw new Error('favoris en double');
   }finally{restoreLS(S);if(theme)document.documentElement.dataset.style=theme;else delete document.documentElement.dataset.style;}});
@@ -312,7 +314,7 @@ const frame=async(src,test)=>{F=document.createElement('iframe');F.style.cssText
 T('Accueil v3 : grand titre AVERSE + liens du pied de page (data.js)',async()=>{S3=snap();
   await frame('index.html#/',()=>{try{N=W.eval('NOXE');return !!N.search&&W.document.querySelectorAll('#footerLinks a').length;}catch(e){return false;}});
   const d=W.document;if(!d.querySelector('#homeView .home-head h1')||d.querySelector('.home-head h1').textContent!=='AVERSE')throw new Error('titre');
-  if(!d.querySelector('.home-head pre.ascii-logo'))throw new Error('logo ASCII');
+  if(d.querySelector('.home-head pre.ascii-logo, [data-style-label], #styleSwitch'))throw new Error('style ASCII encore présent');
   const a=[...d.querySelectorAll('#footerLinks a')];if(a.length!==W.eval('SITE').links.length)throw new Error(a.length+' liens');
   if(a.some(x=>x.target!=='_blank'||!/noopener/.test(x.rel)))throw new Error('target/rel');if(d.getElementById('projectGrid'))throw new Error('projets sur l\'accueil');});
 T('Raccourci « / » : va à la recherche (même depuis un outil)',async()=>{N.open('json');W.document.activeElement.blur();wkey(W.document.body,'/');
@@ -1072,7 +1074,7 @@ T('Partage : page de lecture (share.html) — rendu Markdown en lecture seule, X
     await frame('share.html#'+r.frag,()=>W.shareView&&W.shareView.note);
     const d=W.document,b=d.getElementById('svBody');await sleep(150);
     if(window.__xss)throw new Error('XSS exécuté !');
-    /* mise en page (bug vu sur capture) : case « clé » vraiment cachée quand la clé est dans le lien ; barre pas poussée par ascii.css */
+    /* mise en page (bug vu sur capture) : case « clé » vraiment cachée quand la clé est dans le lien ; barre pas poussée par un CSS d'accueil */
     for(const id of ['svKeyForm','svState','svOpen'])if(W.getComputedStyle(d.getElementById(id)).display!=='none')throw new Error(id+' visible');
     if(d.querySelector('header.bar').getBoundingClientRect().height>80)throw new Error('barre haute de '+d.querySelector('header.bar').getBoundingClientRect().height+' px');
     if(d.getElementById('svTitle').textContent!=='<img src=x onerror="parent.__xss=1"> Titre')throw new Error('titre');
@@ -1193,8 +1195,8 @@ T('Signaler : fenêtre depuis le pied de page, la recherche (« signaler ») et 
   }finally{SI.feedbackEmail='';W.FEEDBACK.close();}
   if(got.length!==1)throw new Error('ouvertures : '+got.length);
   F.remove();});
-T('Signaler : aussi dans le carnet (bouton « signaler ») et sur « à propos »',async()=>{
-  for(const pg of ['notes.html','about.html']){
+T('Signaler : aussi dans le carnet (bouton « signaler ») et sur l\'accueil',async()=>{
+  for(const pg of ['notes.html','index.html']){
     await frame(pg,()=>W.FEEDBACK&&W.document.querySelector('[data-feedback-btn]'));const got=[];W.FEEDBACK.opener=u=>{got.push(u);return null;};
     W.document.querySelector('[data-feedback-btn]').click();await until(()=>W.document.getElementById('fbDlg'));
     W.document.getElementById('fbTitle').value='Depuis '+pg;W.document.querySelector('#fbDlg form').requestSubmit();await until(()=>got.length);
@@ -1250,7 +1252,6 @@ T('Thèmes : vraies pages (accueil, carnet, graphe) en Papier et Terminal ; thè
     has(d.querySelector('[data-theme-label]').textContent,'papier');
     const tc=d.querySelector('meta[name=theme-color]').content;if(parseInt(tc.slice(1,3),16)<0xb0)throw new Error('theme-color pas clair en Papier : '+tc);
     if(W.rainOn())throw new Error('pluie active en Papier sans réglage');
-    const al=d.querySelector('.ascii-logo');if(al&&al.getClientRects().length&&!/mono/i.test(W.getComputedStyle(al).fontFamily))throw new Error('logo ASCII pas à chasse fixe en Papier');
     F.remove();
     sNotes([{id:'t_a',title:'Alpha',body:'voir [[Beta]]'},{id:'t_b',title:'Beta',body:'b'}]);localStorage.setItem('averse-theme','terminal');
     await frame('notes.html',()=>W.notesDebug&&W.graphStats&&W.document.getElementById('list').children.length);
@@ -1301,9 +1302,9 @@ T('Easter egg : « pluie » dans la recherche -> grosse averse temporaire puis r
     q.value='pluies';q.dispatchEvent(new W.Event('input',{bubbles:true}));if(W.rainBursting())throw new Error('déclenché par un autre mot');
     if(W.rainBurst(999999)>12000)throw new Error('durée non bornée');W.rainBurst(10);await until(()=>!W.rainBursting(),2000);
   }finally{if(F)F.remove();restoreLS(S);}});
-T('Easter egg : 5 clics sur le titre AVERSE (grand titre ou logo ASCII) -> les lettres coulent une fois, puis le titre revient intact',async()=>{
+T('Easter egg : 5 clics sur le titre AVERSE -> les lettres coulent une fois, puis le titre revient intact',async()=>{
   await frame('index.html#/',()=>W.EGGS&&W.document.querySelector('.home-head h1'));const d=W.document,hd=d.querySelector('.home-head');
-  const a=hd.querySelector('.ascii-logo'),t=a&&a.getClientRects().length&&a.getBoundingClientRect().width>2?a:hd.querySelector('h1'),txt=t.textContent;
+  const t=hd.querySelector('h1'),txt=t.textContent;
   for(let i=0;i<4;i++)t.click();if(t.querySelector('.egg-drip'))throw new Error('déclenché trop tôt');
   t.click();const red=W.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!red&&t.querySelectorAll('span.egg-drip').length<6)throw new Error('lettres');if(W.EGGS.drips()!==1)throw new Error('compteur');
@@ -1718,7 +1719,8 @@ T('Photo -> note (v9) : OCR (simulé) -> note + photo jointe ; « Mettre au prop
 T('Carnet (v9) : menu « ... » (actions secondaires) au clavier ; pièces jointes : panneau + glisser-déposer',async()=>{const S=snap();
   try{sNotes([{id:'mn_a',title:'Menu',body:'x'}]);await frame('notes.html',()=>W.barMore&&W.notesAtt);const d=W.document;
     const mb=d.getElementById('moreBtn'),mm=d.getElementById('moreMenu');
-    for(const id of ['exportBtn','importBtn','bakOut','bakIn','styleBtn'])if(!mm.querySelector('#'+id))throw new Error(id+' pas dans ...');
+    for(const id of ['exportBtn','importBtn','bakOut','bakIn'])if(!mm.querySelector('#'+id))throw new Error(id+' pas dans ...');
+    if(mm.querySelector('#styleBtn,[data-style-label]'))throw new Error('style ASCII encore dans ...');
     mb.click();if(!W.barMore.isOpen()||mb.getAttribute('aria-expanded')!=='true')throw new Error('ouverture');
     d.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(W.barMore.isOpen())throw new Error('Échap');
     await until(()=>/\+ Joindre/.test(d.getElementById('attBox').textContent)).catch(()=>{throw new Error('panneau : '+d.getElementById('attBox').outerHTML.slice(0,200));});has(d.getElementById('attBox').textContent,'n\'incluent pas');
@@ -2077,7 +2079,7 @@ T('Barre du carnet (v14) : à 320 / 360 / 375 / 390 px, menu + accueil + ⋯ seu
         if(e===more||e.id==='moreBtn')return false;
         if(e.closest('#moreMenu')||e.closest('#edMoreMenu'))return false;
         /* logo caché, install hidden */
-        if(e.classList.contains('logo')||e.hasAttribute('hidden')||e.id==='styleBtn')return false;
+        if(e.classList.contains('logo')||e.hasAttribute('hidden'))return false;
         return true;
       });
       if(leak.length)bad.push(w+' : encore visible dans la barre : '+leak.map(e=>e.id||e.className).join(', '));

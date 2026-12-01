@@ -57,7 +57,6 @@
 .ai-lang{margin-top:10px}
 .res-ai span{color:var(--fg)}
 .res-ai-hint span,.res-ai-keys span{color:var(--fg-soft)}
-html[data-style="ascii"] .ai-panel{border:1px dashed var(--line-2)}
 @media(max-width:560px){
   .qbar .big-search{padding-right:124px}
   .qbar-ai{right:4px;min-width:44px;height:44px;padding:0 8px}
@@ -86,7 +85,6 @@ html[data-style="ascii"] .ai-panel{border:1px dashed var(--line-2)}
 .ph-right textarea:disabled{opacity:.5}
 .ph-dlg .ctx-db{flex-wrap:wrap}
 @media(max-width:560px){.ph-work{flex-direction:column}.ph-img{width:100%;max-height:200px}.ph-dlg .ctx-db .tpl-b{flex:1 1 auto}.ph-pick .tpl-b{flex:1 1 100%;padding:12px}}
-html[data-style="ascii"] .ph-img,html[data-style="ascii"] .ph-right textarea{border:1px dashed var(--line-2)}
 @media(max-width:560px){.qbar-ph{right:52px;min-width:44px;height:44px;font-size:.62rem}}
 /* ---------- v10 : étapes réelles, squelette, arrivée de la réponse ---------- */
 .aip-steps{list-style:none;margin:2px 0 8px;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.74rem;color:var(--fg-soft)}

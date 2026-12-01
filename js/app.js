@@ -314,10 +314,8 @@ addEventListener('keydown',e=>{
 if(typeof SITE!=='undefined'&&$('footerLinks'))
   $('footerLinks').innerHTML=SITE.links.filter(l=>/^https?:\/\//i.test(l.url)).map(l=>'<a href="'+esc(l.url)+'" target="_blank" rel="noopener">'+esc(l.label)+'</a>').join('');
 
-/* bascule de style et de pluie (pied de page) */
+/* bascule de pluie (pied de page) */
 (function(){
-  const a=$('styleSwitch');
-  if(a)a.onclick=e=>{e.preventDefault();toggleStyle();if(window.rainSetColor)rainSetColor();};
   const r=$('rainSwitch');if(!r)return;
   const lab=()=>{r.textContent='pluie : '+(window.rainOn&&rainOn()?'on':'off');};
   document.addEventListener('averse-theme',lab);

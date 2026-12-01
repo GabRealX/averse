@@ -55,16 +55,16 @@ document.addEventListener('input',e=>{
   had.set(t,hit);
 });
 
-/* --- titre cliqué 5 fois en 2 s (le grand titre, ou le logo ASCII en style ASCII) --- */
+/* --- titre cliqué 5 fois en 2 s (le grand titre AVERSE) --- */
 let clicks=[];
 const shown=el=>el&&el.getClientRects().length&&el.getBoundingClientRect().width>2;
 function titleOf(h){
   const head=h.closest('header');if(!head)return h;
-  const a=head.querySelector('.ascii-logo'),t=head.querySelector('h1');
-  return shown(a)?a:shown(t)?t:h;
+  const t=head.querySelector('h1');
+  return shown(t)?t:h;
 }
 document.addEventListener('click',e=>{
-  const h=e.target.closest&&e.target.closest('.hero h1,header h1,.logo,.ascii-logo');if(!h)return;
+  const h=e.target.closest&&e.target.closest('.hero h1,header h1,.logo');if(!h)return;
   const now=Date.now();clicks=clicks.filter(t=>now-t<2000);clicks.push(now);
   if(clicks.length<5)return;clicks=[];
   const t=titleOf(h);

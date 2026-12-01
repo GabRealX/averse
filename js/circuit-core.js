@@ -19,6 +19,9 @@
      lamp  lamp:47              lampe (une résistance qui s'allume)
    Modèle : courant continu établi. Diode / LED = tension de seuil constante (fil idéal au-delà, ouvert en dessous). */
 const CIRCUIT=(function(){
+if(typeof document!=='undefined'&&!document.querySelector('link[href$="css/circuit.css"],link[data-circuit]')){
+  const l=document.createElement('link');l.rel='stylesheet';l.href='css/circuit.css';l.dataset.circuit='';document.head.appendChild(l);
+}
 const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- valeurs avec préfixes (4k7, 100n, 22µ…) ---------- */

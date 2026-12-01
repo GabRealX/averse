@@ -67,9 +67,6 @@ footer{padding:50px 0 44px;border-top:1px solid var(--line);margin-top:30px}
   #homeView .hero-subtitle{font-size:.74rem;line-height:1.6;margin-bottom:4px}
   footer{padding:26px 0 28px;margin-top:8px}
 }
-@media(max-width:400px){
-  html[data-style="ascii"] .ascii-logo{font-size:calc((100vw - 48px) / 40);overflow:hidden}
-}
 @media(max-width:375px){
   #homeView .home-head{padding:88px 0 0}
   #homeView .home-head h1{font-size:2.35rem}

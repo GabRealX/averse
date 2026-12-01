@@ -1,7 +1,7 @@
 # AVERSE
 
 Boîte à outils du quotidien + carnet de notes. HTML/CSS/JS pur, tout tourne dans le navigateur, rien n'est envoyé nulle part, et ça marche hors ligne.
-(Les projets et les liens sont sur `about.html`.)
+(Les liens sont dans le pied de page de l’accueil.)
 
 ## Lancer
 Il faut un petit serveur local (service worker, Worker et crypto ne marchent pas en `file://`) :
@@ -195,7 +195,7 @@ Une fois le jeton supprimé, l'appareil volé ne peut plus rien lire ni écrire.
 - Limite de GitHub : 5 000 requêtes par heure, et AVERSE en fait ~120 par heure et par appareil ouvert. Les lectures « rien n'a changé » (304) ne comptent pas.
 
 ## Nouveautés v3
-- **Accueil** : grand titre AVERSE au-dessus de la recherche, liens (data.js) dans le pied de page. Les projets restent sur `about.html`.
+- **Accueil** : grand titre AVERSE au-dessus de la recherche, liens (data.js) dans le pied de page. Les projets ne sont plus sur une page à part (about.html a été retirée).
 - **Raccourcis clavier** (touche **?** pour l'aide) — ils ne gênent jamais la frappe dans un champ :
   - **/** recherche · **Ctrl+Entrée** lancer / recalculer · **Ctrl+Maj+C** copier le résultat · **Échap** retour · **?** aide.
   - Ctrl+K et Ctrl+J marchent aussi dans un champ. Sur Mac, ⌘ remplace Ctrl.
@@ -266,7 +266,6 @@ Pas de fichier .reg fourni, volontairement :
 
 ## Organisation
     index.html     recherche + pages d'outils + « Autres outils »
-    about.html     projets et liens (l'ancienne page d'accueil)
     notes.html     le carnet complet
     share.html     lecture d'une note partagée (v6, CSP sans réseau)
     .github/ISSUE_TEMPLATE/  modèles de tickets GitHub en français (v6)
@@ -274,7 +273,7 @@ Pas de fichier .reg fourni, volontairement :
     sw.js, manifest.json, icon.svg, icons/ (PNG 192/512 normales + maskable, sources SVG)
     fonts/ woff2 locaux (JetBrains Mono, Big Shoulders Display, latin + latin-ext, OFL)
     css/   base.css (couleurs, texte) · home.css (barre du haut, cartes, pied de page) · tools.css (pages d'outils)
-           app.css (recherche, panneau de notes, dépôt) · notes.css (carnet) · ascii.css (style ASCII)
+           app.css (recherche, panneau de notes, dépôt) · notes.css (carnet)
            ui.css (partagé : bouton Installer, menus Envoyer vers / clic droit, aide des raccourcis, fenêtres v6) · share.css (share.html) · ai.css (IA) · fonts.css (polices locales, v14)
     js/
       core.js       petites fonctions communes ($, esc, getLS/setLS, envoi vers le carnet…)
@@ -286,7 +285,7 @@ Pas de fichier .reg fourni, volontairement :
       backup.js     sauvegarde complète : export, vérification, import
       math.js       formules $…$ / $$…$$ (charge KaTeX à la demande)
       pwa.js        bouton Installer
-      about.js      la page à propos (projets, liens) · data.js : projets + liens
+      data.js       projets + liens du pied de page
       rain.js       la pluie (en option) · notes.js : le carnet
       notes-graph.js  le graphe (groupes, formes, zoom, focus) · notes-page.js : barre compacte (⋯) · split.js : séparateurs du carnet
       accent.js     couleur d'accent (palette, contraste, variables CSS, theme-color)
@@ -332,8 +331,8 @@ Pour le chaînage et Ctrl+Entrée / Ctrl+Maj+C : `data-main` sur le bouton princ
 ## À savoir
 - Après toute modif de fichier : augmenter `averse-vN` dans sw.js (actuellement `averse-v16` ; penser aussi à `VERSION` en tête de js/feedback.js), sinon le cache garde l'ancienne version. Un nouveau fichier doit aussi être ajouté dans la liste `ASSETS`.
 - Les notes sont dans le localStorage (clé `noxe-notes`) : bouton Sauvegarde (tout) ou Export (notes seules) pour sauvegarder. Une note supprimée laisse une « pierre tombale » (gardée 90 jours) pour qu'un autre onglet ouvert ne la fasse pas revenir.
-- Autres clés : `averse-fav` (favoris), `averse-recent` (récents), `averse-in` (valeurs des champs), `averse-rain` (pluie), `averse-style` (style). `averse-ocr-lang` (langue de l'OCR), `noxe-sync` (état de la dernière synchro par fichier), `averse-graph` (réglages du graphe), `averse-cloud` (synchro chiffrée : jeton, n° du Gist, appareil — jamais exporté), `averse-bar-hint`, `averse-accent` (couleur d'accent, v6), `averse-tpl` (tes modèles de note, v6), `averse-theme` (thème, v7), `averse-ai` (réglages IA, sans la clé ; v8 : `lang` auto/fr/en, `skipFree`, `idx` version de l'index), `averse-ai-sec` (clé d'API **chiffrée**). IndexedDB `averse` : fichier lié et clé de synchro non exportable. Cache `averse-share` : contenu partagé en attente (vidé dès qu'il est lu). Cache `averse-ocr-1` : fichiers de l'OCR. IndexedDB `averse-ai` : vecteurs des notes (IA locale). Caches `averse-ai-1` (Transformers.js + wasm) et `transformers-cache` (modèle) : vidés par « Supprimer le modèle » dans les réglages IA.
-- Changer de nom : rechercher/remplacer « AVERSE » (index.html, about.html, notes.html, manifest.json, sw.js, data.js).
+- Autres clés : `averse-fav` (favoris), `averse-recent` (récents), `averse-in` (valeurs des champs), `averse-rain` (pluie), `averse-ocr-lang` (langue de l'OCR), `noxe-sync` (état de la dernière synchro par fichier), `averse-graph` (réglages du graphe), `averse-cloud` (synchro chiffrée : jeton, n° du Gist, appareil — jamais exporté), `averse-bar-hint`, `averse-accent` (couleur d'accent, v6), `averse-tpl` (tes modèles de note, v6), `averse-theme` (thème, v7), `averse-ai` (réglages IA, sans la clé ; v8 : `lang` auto/fr/en, `skipFree`, `idx` version de l'index), `averse-ai-sec` (clé d'API **chiffrée**). IndexedDB `averse` : fichier lié et clé de synchro non exportable. Cache `averse-share` : contenu partagé en attente (vidé dès qu'il est lu). Cache `averse-ocr-1` : fichiers de l'OCR. IndexedDB `averse-ai` : vecteurs des notes (IA locale). Caches `averse-ai-1` (Transformers.js + wasm) et `transformers-cache` (modèle) : vidés par « Supprimer le modèle » dans les réglages IA.
+- Changer de nom : rechercher/remplacer « AVERSE » (index.html, notes.html, manifest.json, sw.js, data.js).
 - Projets et liens : js/data.js (url vide = « bientôt »).
 
 ## Mettre en ligne sur GitHub Pages

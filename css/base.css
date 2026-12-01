@@ -29,8 +29,7 @@ html[data-theme="orage"]{--bg:#04060c;--bg-rgb:4,6,12;--panel:#0a0e18;--soft-a:.
 /* touches propres aux thèmes (peu de règles, toutes à base de variables) */
 html[data-theme="neon"] h1,html[data-theme="neon"] h2,html[data-theme="neon"] .logo,html[data-theme="neon"] a:hover{text-shadow:var(--glow)}
 html[data-theme="papier"] body{font-weight:400}
-html[data-theme="papier"] code,html[data-theme="papier"] pre,html[data-theme="papier"] textarea,html[data-theme="papier"] .codebox{font-family:var(--code)}
-html[data-theme="papier"][data-style] .ascii-logo{font-family:var(--code)}   /* le dessin ASCII doit rester à chasse fixe */
+html[data-theme="papier"] code,html[data-theme="papier"] pre,html[data-theme="papier"] textarea,html[data-theme="papier"] .codebox{font-family:var(--code)}   /* le dessin ASCII doit rester à chasse fixe */
 html[data-theme="terminal"] h1,html[data-theme="terminal"] h2,html[data-theme="terminal"] h3{letter-spacing:.02em}
 /* éclair (Nuit d'orage) : voile très léger, jamais devant le contenu cliquable */
 .storm-flash{position:fixed;inset:0;pointer-events:none;z-index:0;background:rgba(var(--acc-rgb),.07);opacity:0}
