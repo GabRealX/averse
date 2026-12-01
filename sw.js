@@ -4,7 +4,7 @@
    Ce nom est la seule source de la version affichée (Signaler / infos techniques) : ne pas la recopier ailleurs.
    Tous les chemins sont RELATIFS à ce fichier : le site marche aussi dans un sous-dossier
    (ex. https://toi.github.io/averse/ sur GitHub Pages). */
-const CACHE = 'averse-v29';
+const CACHE = 'averse-v30';
 const SHARE = 'averse-share';          // contenu partagé en attente (lu puis vidé par app.js)
 /* OCR (v4) : Tesseract.js pèse ~11 Mo (moteur wasm + langues). Il n'est PAS dans ASSETS : sinon chaque visiteur
    téléchargerait 11 Mo à l'installation, même sans jamais utiliser l'OCR, et à chaque nouvelle version du site.
@@ -32,7 +32,7 @@ const ASSETS = [
   './js/keys.js', './js/pwa.js', './js/ctxmenu.js', './js/backup.js', './js/math.js',
   './js/notes-graph.js', './js/notes-page.js', './js/vault.js', './js/cloud.js', './js/split.js',   // v5 : graphe ; v14 : séparateurs
   './js/theme.js', './js/eggs.js', './js/ai-mark.js', './js/ai.js', './js/ai-bar.js', './js/ai-notes.js', './js/ai-worker.js', './css/ai.css',   // v7
-  './js/accent.js', './js/search.js', './js/storage.js', './js/templates.js', './js/notes-tpl.js', './js/md.js', './js/share.js', './js/share-view.js', './js/notes-share.js', './js/draw.js', './js/feedback.js',   // v6
+  './js/accent.js', './js/search.js', './js/storage.js', './js/md-import.js', './js/templates.js', './js/notes-tpl.js', './js/md.js', './js/share.js', './js/share-view.js', './js/notes-share.js', './js/draw.js', './js/feedback.js',   // v6
   './js/tools/base.js', './js/tools/image.js', './js/tools/editeur.js', './js/tools/pdf.js', './js/tools/reseau.js',
   './js/tools/electronique.js', './js/circuit-core.js', './css/circuit.css', './js/tools/circuit.js', './js/tools/esp32.js', './js/tools/dev.js', './js/tools/encodage.js', './js/tools/carnet.js', './js/tools/texte.js', './js/tools/memo.js',
   './js/tools/sauvegarde.js', './js/tools/ocr.js',
@@ -40,7 +40,10 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => {
+    /* 1re installation : on prend la main tout de suite. Une mise à jour attend le bandeau « Recharger ». */
+    if (!self.registration.active) return self.skipWaiting();
+  }));
 });
 
 self.addEventListener('activate', e => {
@@ -141,5 +144,8 @@ self.addEventListener('fetch', e => {
 self.addEventListener('message', e => {
   if (e.data && e.data.type === 'averse-cache' && e.source) {
     e.source.postMessage({ type: 'averse-cache', cache: CACHE });
+  }
+  if (e.data === 'SKIP_WAITING' || (e.data && e.data.type === 'SKIP_WAITING')) {
+    self.skipWaiting();
   }
 });

@@ -135,6 +135,18 @@ Les formules `$…$` et `$$…$$` sont rendues avec KaTeX, chargé seulement s�
 
 Tu peux exporter une note en `.md` ou en PDF (vue d’impression, puis « Enregistrer au format PDF »).
 
+La liste du carnet se cherche en plein texte (titre, corps, tags), sans tenir compte des accents ni de la casse. Les résultats sont classés, avec un extrait et le mot trouvé en surbrillance. Depuis la recherche de l’accueil, la section **Notes** propose un lien **tout voir dans le carnet**. Dans le carnet, les flèches et Entrée parcourent les résultats. Un lien `notes.html?q=…` ouvre le carnet déjà filtré.
+
+**Mode lecture** (bouton **Lecture**, aussi dans le menu ⋯ sur téléphone, ou **Ctrl+Maj+L** / ⌘⇧L) : l’éditeur, le séparateur et le bandeau des pièces jointes disparaissent ; l’aperçu prend toute la largeur, avec une longueur de ligne d’environ 70 caractères. Ce choix est mémorisé pour tout le carnet (comme le thème), pas note par note.
+
+### Importer un dossier Markdown
+
+**Importer Markdown** (menu ⋯) ouvre un dossier — un coffre Obsidian, ou simplement un répertoire de fichiers `.md`. Chaque fichier devient une note : le titre vient du frontmatter (`title`), sinon du premier titre `#`, sinon du nom du fichier. Les tags du frontmatter et les `#tags` du texte sont repris, ainsi que les dates si elles sont indiquées.
+
+Les liens `[[Note]]`, `[[Note|alias]]` et `[[Note#titre]]` deviennent des liens internes AVERSE (`[[Note]]`). Les images et PDF du dossier référencés par `![[img.png]]` ou `![](chemin)` sont joints à la note si le format est accepté (PNG, JPG, WebP, GIF, PDF). Les dossiers `.obsidian/` et `.trash/` sont ignorés.
+
+Avant l’import, un aperçu indique le nombre de notes et les titres déjà présents ; tu choisis d’ignorer, de renommer (un numéro est ajouté) ou de remplacer. Un résumé s’affiche ensuite.
+
 ### Aperçu et zones réglables
 
 L’aperçu rendu est plus large que la zone d’écriture par défaut. Sur un écran assez large, tu peux déplacer des séparateurs : largeur de la liste, partage entre l’éditeur et l’aperçu, hauteur de la bande du bas (pièces jointes, **Référencé par**, **Notes liées**). Les sections du bas se replient. Les tailles sont mémorisées. Les séparateurs se commandent aussi au clavier (flèches, Début, Fin) ; un double-clic rétablit la taille d’origine.
@@ -214,6 +226,7 @@ Dans Chrome ou Edge, Ctrl+Maj+C est aussi le raccourci de l’inspecteur : selon
 |---|---|
 | `/` | Chercher dans les notes |
 | Ctrl+K | Recherche globale (outils, notes, mémo) |
+| Ctrl+Maj+L | Mode lecture (aperçu en pleine largeur) |
 | `?` | Cette aide |
 | Échap | Retour à l’accueil (hors champ, hors fenêtre) |
 
@@ -326,26 +339,30 @@ La langue des réponses se règle (Auto, Français, English). L’interface rest
 
 ## Hors-ligne et cache
 
-Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v28`.
+Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v30`.
 
 - Les pages HTML sont d’abord cherchées sur le réseau (pour voir une nouvelle version tout de suite si tu es en ligne), et prises dans le cache si tu es hors ligne.
 - Le reste est d’abord pris dans le cache, puis mis à jour en arrière-plan.
 - L’OCR (~11 Mo), le moteur d’IA locale, KaTeX, la bibliothèque PDF et le QR code **ne sont pas** téléchargés à l’installation. Ils le sont à la première utilisation, dans des caches à part (`averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, plus `transformers-cache` pour le modèle), qui survivent aux mises à jour du site.
 
-À chaque modification des fichiers de l’appli, il faut changer le nom du cache dans `sw.js` (`averse-v28` → `averse-v29`, etc.) et penser à la version affichée dans `js/feedback.js`. Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
+Ce nom de cache (`averse-v30`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
 
-Le nouveau service worker s’installe puis prend la main. Pour voir la nouvelle version, **ferme et rouvre l’appli**, une ou deux fois. GitHub Pages peut aussi garder un court instant l’ancien `sw.js`.
+À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v29` → `averse-v30`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
+
+Quand un nouveau service worker est prêt (à l’ouverture, au retour sur l’onglet, ou environ toutes les 30 minutes), un bandeau **Nouvelle version disponible · Recharger** s’affiche. Recharger enregistre d’abord une note en cours de frappe, puis active le nouveau service worker et recharge la page, une seule fois. GitHub Pages peut aussi garder un court instant l’ancien `sw.js`.
 
 AVERSE ne supprime que ses propres caches (ceux dont le nom commence par `averse-`), pour ne pas toucher aux autres projets du même compte GitHub Pages.
 
 ## Stockage
+
+Le lien **stockage** (pied de page, menu ⋯ du carnet, ou la palette Ctrl+K) ouvre un panneau : l’espace utilisé sur l’appareil, la taille des notes et des pièces jointes, et celle de chaque cache (appli, bibliothèques, OCR, modèle IA). On peut vider **uniquement** les caches lourds, après confirmation — jamais les notes ni les pièces jointes. Un bouton permet de demander un stockage persistant (`navigator.storage.persist`), pour que le navigateur évite d’effacer le site s’il manque de place.
 
 **Dans le navigateur (localStorage), entre autres :**
 
 - `noxe-notes` : les notes
 - `averse-fav`, `averse-recent` : favoris et récents
 - `averse-in` : dernières valeurs des champs d’outils
-- `averse-theme`, `averse-accent`, `averse-rain`, `averse-split`, `averse-graph`
+- `averse-theme`, `averse-accent`, `averse-rain`, `averse-split`, `averse-graph`, `averse-read` (mode lecture du carnet)
 - `averse-tpl` : tes modèles de note
 - `averse-att` : la liste des pièces jointes (les fichiers sont dans IndexedDB)
 - `averse-cloud` : identifiant du Gist, jeton, appareil — **jamais exporté** dans la Sauvegarde
@@ -359,7 +376,7 @@ AVERSE ne supprime que ses propres caches (ceux dont le nom commence par `averse
 - `averse-att` : contenu des pièces jointes
 - `averse-ai` : vecteurs des notes et clé d’appareil pour l’IA
 
-**Caches :** `averse-v28` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
+**Caches :** `averse-v30` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
 
 La Sauvegarde complète reprend notes, pièces jointes, favoris, récents, champs d’outils (sans secrets), thème, couleur, pluie et modèles. Elle ne reprend pas le jeton GitHub, les clés d’IA, ni les réglages de la synchro.
 
@@ -384,7 +401,7 @@ js/
   keys.js           raccourcis et aide « ? »
   ctxmenu.js        menu clic droit
   backup.js         sauvegarde complète
-  theme.js, accent.js, rain.js, eggs.js, pwa.js, wco.js, feedback.js, data.js
+  theme.js, accent.js, rain.js, eggs.js, pwa.js, wco.js, feedback.js, data.js, storage.js, md-import.js
   notes.js, notes-page.js, notes-graph.js, notes-tpl.js, notes-att.js, notes-share.js
   split.js          séparateurs du carnet
   md.js, math.js, attach.js, draw.js, photo.js, conflict.js
@@ -409,7 +426,7 @@ Puis ouvre [http://localhost:8000](http://localhost:8000).
 
 ## Tests
 
-Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **216** tests. Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
+Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **236** tests. Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
 
 `tests.html?only=Graphe` ne lance que les tests dont le nom contient ce mot. On peut enchaîner plusieurs mots avec `|`.
 
@@ -421,11 +438,21 @@ Ce dépôt ne contient pas de configuration Playwright. La suite livrée avec le
 
 Le site est servi par GitHub Pages, depuis la branche `main`, dossier `/` (racine du dépôt), à [https://gabrealx.github.io/averse/](https://gabrealx.github.io/averse/).
 
+**Un seul numéro de version.** Le numéro que l’on voit sur GitHub, le nom du cache du service worker, le tag et la Release sont la même chose. Exemple : la version 30, c’est le cache `averse-v30`, le tag `v30`, et une Release GitHub intitulée « AVERSE v30 ». La version affichée dans **Signaler** est lue automatiquement depuis ce nom de cache.
+
 1. Travaille sur une branche, à partir de `main`.
-2. Si tu changes des fichiers de l’appli, augmente le nom du cache dans `sw.js` (`averse-v28` → la suivante) et la version en tête de `js/feedback.js`. Ajoute tout nouveau fichier nécessaire hors ligne dans la liste `ASSETS`.
-3. Ouvre une pull request vers `main`.
+2. Si tu changes des fichiers de l’appli, augmente le nom du cache dans `sw.js` (`averse-v30` → `averse-v31`, etc.). Ajoute tout nouveau fichier nécessaire hors ligne dans la liste `ASSETS`.
+3. Ouvre une pull request vers `main`, titrée « AVERSE v31 » (ou le numéro suivant).
 4. C’est le propriétaire du dépôt qui fusionne. Ne pas fusionner à la place.
-5. Après la fusion, GitHub Pages republie le site. Ferme et rouvre l’appli une ou deux fois pour recevoir la nouvelle version.
+5. Crée une Release GitHub **en brouillon** pour le même numéro, sans la publier tout de suite :
+
+```
+gh release create v31 --draft --target main --title "AVERSE v31" --notes "…"
+```
+
+Si la Release est créée **avant** la fusion, vise la branche de la version (`--target v31`) plutôt que `main`, pour que le tag ne pointe pas encore sur l’ancienne version.
+
+6. Après la fusion, publie la Release. GitHub Pages republie le site. Les visiteurs voient le bandeau **Nouvelle version disponible · Recharger**.
 
 ## Ajouter un outil
 
@@ -441,4 +468,4 @@ La recherche le trouve, et la page existe à `#/monoutil`. Les familles sont la 
 
 ## Signaler un problème
 
-Le lien **signaler / suggérer** (pied de page, carnet, ou la recherche « signaler ») ouvre un ticket GitHub prérempli (bug, idée ou demande) sur le dépôt [GabRealX/averse](https://github.com/GabRealX/averse). Rien ne part tant que tu ne valides pas sur GitHub (il faut un compte). Les infos techniques, si tu les joins, ne contiennent pas tes notes, tes jetons ni l’adresse complète de la page.
+Le lien **signaler / suggérer** (pied de page, carnet, ou la recherche « signaler ») ouvre un ticket GitHub prérempli (bug, idée ou demande) sur le dépôt [GabRealX/averse](https://github.com/GabRealX/averse). Rien ne part tant que tu ne valides pas sur GitHub (il faut un compte). Les infos techniques, si tu les joins, ne contiennent pas tes notes, tes jetons ni l’adresse complète de la page. La version indiquée est celle du cache du service worker (par exemple `v30 (cache averse-v30)`).
