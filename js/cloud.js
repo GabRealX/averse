@@ -484,6 +484,7 @@ async function onClick(e){
     case 'pwThen':{const pw=val('cwPw');if(!pw){errBox('mot de passe ?');return;}
       await busy(b,async()=>{
         if(WS.then==='pair'){const p=await startPair(pw);WS.pairText=CS.gistId+'.'+p.code.match(/.{1,4}/g).join('-');
+          if(typeof qrcode!=='function')await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='js/vendor/qrcode.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s);});
           const q=qrcode(0,'M');q.addData(p.link,'Byte');q.make();WS.qr=q.createDataURL(4,2);show('pairShow');}
         else if(WS.then==='rec'){const u=await fullUnlock(pw);WS.rec=await addRecoveryNow(u.dk);u.dk.fill(0);WS.fromSettings=!!M.key&&M.state!=='lock';show('showRec');}
         else if(WS.then==='unlock'){const u=await fullUnlock(pw);await keepKey(u.dk);watch();await sync('unlock');close();toast('Synchro déverrouillée');}

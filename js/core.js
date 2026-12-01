@@ -83,24 +83,8 @@ function addToNotebook(title,body,tags){
   return id;
 }
 
-/* style : « ascii » par défaut, « normal » en option (mémorisé ; ?style=normal ou ?style=ascii dans l'adresse) */
+/* v15 : le style ASCII a été retiré. On oublie l'ancienne clé et l'attribut, sans rien migrer. */
 (function(){
-  let st='ascii';
-  try{
-    const q=/[?&]style=(\w+)/.exec(location.search);
-    if(q)localStorage.setItem('averse-style',q[1]==='normal'?'normal':'ascii');
-    if(localStorage.getItem('averse-style')==='normal')st='normal';
-  }catch(e){}
-  if(st==='ascii')document.documentElement.dataset.style='ascii';
+  try{localStorage.removeItem('averse-style');}catch(e){}
+  delete document.documentElement.dataset.style;
 })();
-function toggleStyle(){
-  const on=document.documentElement.dataset.style==='ascii';
-  if(on)delete document.documentElement.dataset.style;else document.documentElement.dataset.style='ascii';
-  try{localStorage.setItem('averse-style',on?'normal':'ascii');}catch(e){}
-  document.querySelectorAll('[data-style-label]').forEach(e=>e.textContent=on?'style : normal':'style : ascii');
-  return !on;
-}
-addEventListener('DOMContentLoaded',()=>{
-  const on=document.documentElement.dataset.style==='ascii';
-  document.querySelectorAll('[data-style-label]').forEach(e=>e.textContent=on?'style : ascii':'style : normal');
-});

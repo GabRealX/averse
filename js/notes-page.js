@@ -4,7 +4,6 @@
    (plus de défilement horizontal ni de flèches < >). Menu « ... » des actions de la note
    (Exporter, PDF, Partager, Modèle, Supprimer) sur téléphone. */
 (function(){
-  const sb=$('styleBtn');if(sb)sb.addEventListener('click',()=>toggleStyle());
   const bn=$('blankNew');if(bn)bn.addEventListener('click',()=>$('newBtn').click());
   if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 

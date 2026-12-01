@@ -53,7 +53,6 @@ body{overflow:hidden}
 .note-item .dot{width:5px;height:5px;background:var(--fg-faint)}
 .list-empty{padding:24px 16px;font-size:.74rem;color:var(--fg-faint)}
 
-
 /* ===== ÉDITEUR ===== */
 .main{min-height:0;position:relative;overflow:hidden}
 .editor{height:100%;display:flex;flex-direction:column;min-height:0}
@@ -321,8 +320,6 @@ body{overflow:hidden}
 @media (max-width:799px){
   /* v14 : le menu ⋯ reste un vrai menu (règles plus haut) ; plus de display:contents */
 }
-html[data-style="ascii"] .more-menu{border-style:dashed;box-shadow:none}
-
 
 /* ===== v14 : séparateurs, sections repliables, barre compacte sur téléphone ===== */
 .split{flex:none;position:relative;z-index:2;background:transparent;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -405,8 +402,6 @@ html.tok-warn .app{padding-top:calc(var(--bar) + 52px)}
 .rendered img.att-img{max-width:100%;height:auto;border-radius:4px;border:1px solid var(--line);display:block;margin:8px 0}
 .att-miss{display:inline-block;font-size:.74rem;color:var(--fg-faint);border:1px dashed var(--line-2);border-radius:4px;padding:2px 6px}
 @media (max-width:799px){.att-box{padding:10px 14px}.att-it{flex-wrap:wrap}.att-nm{flex-basis:calc(100% - 50px)}}
-html[data-style="ascii"] .att-box b::before{content:"# "}
-html[data-style="ascii"] .att-th,html[data-style="ascii"] .rendered img.att-img{border:1px dashed var(--line-2);border-radius:0}
 
 /* ===== v9 : copies de conflit — bandeau + comparaison côte à côte (conflict.js) ===== */
 .cf-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 28px;font-size:.74rem;color:var(--fg);
@@ -440,10 +435,6 @@ html[data-style="ascii"] .att-th,html[data-style="ascii"] .rendered img.att-img{
   .cf-c.empty{display:none}
   .cf-acts .tpl-b{flex:1 1 45%}
 }
-html[data-style="ascii"] .cf-grid,html[data-style="ascii"] .cf-merge textarea{border:1px dashed var(--line-2)}
-html[data-style="ascii"] .cf-c.cf-del::before{content:"- ";color:var(--bad)}
-html[data-style="ascii"] .cf-c.cf-add::before{content:"+ ";color:var(--ok)}
-html[data-style="ascii"] .cf-bar{border-bottom:1px dashed rgba(242,139,139,.6)}
 
 /* v9 : « + Nouvelle note » + photo (Photo -> note) */
 .new-row{display:flex;gap:8px}

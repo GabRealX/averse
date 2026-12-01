@@ -19,8 +19,4 @@ html:has(.share-page){overflow:auto}
 .sv-actions a.tpl-b{text-decoration:none;display:inline-flex;align-items:center}
 .sv-help{font-size:.7rem;color:var(--fg-faint);margin-top:12px;line-height:1.6}
 @media (max-width:640px){.sv{padding:calc(var(--bar) + 18px) 12px 40px}.sv-note{padding:18px 16px}}
-html[data-style="ascii"] .sv-note{border-style:dashed}
-html[data-style="ascii"] .sv-title::before{content:'> ';color:var(--fg-faint)}
-/* ascii.css pousse tout <header> de 130px (titre de l'accueil) : pas la barre fixe de cette page */
-html[data-style="ascii"] header.bar{padding-top:0;padding-bottom:0}
 .att-miss{display:inline-block;font-size:.74rem;color:var(--fg-faint);border:1px dashed var(--line-2);border-radius:4px;padding:2px 6px}   /* v9 : pièce jointe non partagée */

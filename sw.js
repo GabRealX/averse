@@ -3,7 +3,7 @@
    (averse-v14 -> averse-v18…) pour que les visiteurs reçoivent la nouvelle version.
    Tous les chemins sont RELATIFS à ce fichier : le site marche aussi dans un sous-dossier
    (ex. https://toi.github.io/averse/ sur GitHub Pages). */
-const CACHE = 'averse-v27';
+const CACHE = 'averse-v28';
 const SHARE = 'averse-share';          // contenu partagé en attente (lu puis vidé par app.js)
 /* OCR (v4) : Tesseract.js pèse ~11 Mo (moteur wasm + langues). Il n'est PAS dans ASSETS : sinon chaque visiteur
    téléchargerait 11 Mo à l'installation, même sans jamais utiliser l'OCR, et à chaque nouvelle version du site.
@@ -16,33 +16,18 @@ const OCR_DIR = new URL('./js/vendor/tesseract/', self.location).href;
    WebAssembly (21 Mo, vérifié SHA-384) ; le modèle est dans « transformers-cache » (géré par Transformers.js). */
 const AI_CACHE = 'averse-ai-1';
 const AI_DIR = new URL('./js/vendor/transformers/', self.location).href;
-const KATEX_FONTS = [
-  'AMS-Regular',
-  'Caligraphic-Bold',
-  'Caligraphic-Regular',
-  'Fraktur-Bold',
-  'Fraktur-Regular',
-  'Main-Bold',
-  'Main-BoldItalic',
-  'Main-Italic',
-  'Main-Regular',
-  'Math-BoldItalic',
-  'Math-Italic',
-  'SansSerif-Bold',
-  'SansSerif-Italic',
-  'SansSerif-Regular',
-  'Script-Regular',
-  'Size1-Regular',
-  'Size2-Regular',
-  'Size3-Regular',
-  'Size4-Regular',
-  'Typewriter-Regular'
-].map(f => './js/vendor/katex/fonts/KaTeX_' + f + '.woff2');
+/* v15 : KaTeX, pdf-lib et qrcode (~1,1 Mo) ne sont plus dans le précache initial.
+   Ils sont mis en cache à la première utilisation, comme l'OCR, et survivent aux mises à jour du site. */
+const VENDOR_CACHE = 'averse-vendor-1';
+const KATEX_DIR = new URL('./js/vendor/katex/', self.location).href;
+function isLazyVendor(url) {
+  return url.startsWith(KATEX_DIR) || /\/js\/vendor\/(pdf-lib\.min\.js|qrcode\.js)$/.test(url);
+}
 const ASSETS = [
-  './', './index.html', './notes.html', './about.html', './share.html', './manifest.json', './icon.svg',
+  './', './index.html', './notes.html', './share.html', './manifest.json', './icon.svg',
   './icons/icon.svg', './icons/maskable.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-192.png', './icons/maskable-512.png',
-  './css/fonts.css', './css/base.css', './css/home.css', './css/tools.css', './css/app.css', './css/ui.css', './css/notes.css', './css/ascii.css', './css/share.css',
-  './js/core.js', './js/wco.js', './js/attach.js', './js/notes-att.js', './js/conflict.js', './js/photo.js', './js/data.js', './js/rain.js', './js/app.js', './js/about.js', './js/detect.js', './js/panel.js', './js/notes.js',
+  './css/fonts.css', './css/base.css', './css/home.css', './css/tools.css', './css/app.css', './css/ui.css', './css/notes.css', './css/share.css',
+  './js/core.js', './js/wco.js', './js/attach.js', './js/notes-att.js', './js/conflict.js', './js/photo.js', './js/data.js', './js/rain.js', './js/app.js', './js/detect.js', './js/panel.js', './js/notes.js',
   './js/keys.js', './js/pwa.js', './js/ctxmenu.js', './js/backup.js', './js/math.js',
   './js/notes-graph.js', './js/notes-page.js', './js/vault.js', './js/cloud.js', './js/split.js',   // v5 : graphe ; v14 : séparateurs
   './js/theme.js', './js/eggs.js', './js/ai-mark.js', './js/ai.js', './js/ai-bar.js', './js/ai-notes.js', './js/ai-worker.js', './css/ai.css',   // v7
@@ -50,9 +35,8 @@ const ASSETS = [
   './js/tools/base.js', './js/tools/image.js', './js/tools/editeur.js', './js/tools/pdf.js', './js/tools/reseau.js',
   './js/tools/electronique.js', './js/circuit-core.js', './css/circuit.css', './js/tools/circuit.js', './js/tools/esp32.js', './js/tools/dev.js', './js/tools/encodage.js', './js/tools/carnet.js', './js/tools/texte.js', './js/tools/memo.js',
   './js/tools/sauvegarde.js', './js/tools/ocr.js',
-  './js/vendor/pdf-lib.min.js', './js/vendor/qrcode.js', './js/vendor/katex/katex.min.js', './js/vendor/katex/katex.min.css',
   './fonts/jbm-latin.woff2', './fonts/jbm-latin-ext.woff2', './fonts/bsd-latin.woff2', './fonts/bsd-latin-ext.woff2'
-].concat(KATEX_FONTS);
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -63,7 +47,7 @@ self.addEventListener('activate', e => {
     caches.keys()
       // seulement NOS anciens caches (averse-…) : sur GitHub Pages, l'origine (toi.github.io) est partagée
       // avec tes autres projets, on ne touche pas à leurs caches.
-      .then(keys => Promise.all(keys.filter(k => k.startsWith('averse-') && k !== CACHE && k !== SHARE && k !== OCR_CACHE && k !== AI_CACHE)
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('averse-') && k !== CACHE && k !== SHARE && k !== OCR_CACHE && k !== AI_CACHE && k !== VENDOR_CACHE)
         .map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
@@ -116,6 +100,13 @@ self.addEventListener('fetch', e => {
   }
   if (req.url.startsWith(OCR_DIR)) {               // OCR : cache d'abord, rempli à la première utilisation
     e.respondWith(caches.open(OCR_CACHE).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
+      if (res && res.status === 200) c.put(req.url.split('?')[0], res.clone());
+      return res;
+    }))));
+    return;
+  }
+  if (isLazyVendor(req.url)) {                     // v15 : KaTeX / pdf-lib / qrcode, seulement à l'usage
+    e.respondWith(caches.open(VENDOR_CACHE).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
       if (res && res.status === 200) c.put(req.url.split('?')[0], res.clone());
       return res;
     }))));
