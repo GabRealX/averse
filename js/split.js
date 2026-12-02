@@ -137,8 +137,8 @@ function wireFold(el,key){
     if(!head.hasAttribute('tabindex'))head.tabIndex=0;
     head.setAttribute('role','button');
     const go=()=>{S.fold[key]=!S.fold[key];applyFold(el,key);store(S);};
-    head.addEventListener('click',e=>{if(e.target.closest('button,a,input,label,select'))return;go();});
-    head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){if(e.target.closest('button,a,input'))return;e.preventDefault();go();}});
+    head.addEventListener('click',e=>{if(e.target.closest('button,a,input,label,select,summary,details'))return;go();});
+    head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){if(e.target.closest('button,a,input,summary,select'))return;e.preventDefault();go();}});
   }
   applyFold(el,key);
 }

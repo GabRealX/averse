@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/ui.css">
 <link rel="stylesheet" href="css/ai.css">
+<link rel="stylesheet" href="css/doux.css">
 <script src="js/core.js"></script>
 <script src="js/wco.js"></script>
 <script src="js/theme.js"></script>
@@ -31,9 +32,9 @@
   <div class="nav-in">
     <a class="logo" href="#/">AVERSE</a>
     <div class="nav-links">
-      <a href="#/">Recherche</a>
       <a href="#/autres">Autres outils</a>
       <a href="notes.html">Carnet</a>
+      <a href="notes.html?sync=1" class="nav-sync" title="Synchro chiffrée entre tes appareils">Synchro</a>
       <button type="button" class="install-btn" data-install hidden>Installer</button>
     </div>
   </div>
@@ -54,7 +55,8 @@
         <button type="button" id="qAi" class="qbar-ai" title="Demander à l'IA (Tab)" aria-label="Demander à l'IA" hidden>IA</button>
       </div>
       <div id="aiPanel" class="ai-panel" role="region" aria-label="Réponse de l'IA" hidden></div>
-      <p class="search-hint">Entrée ouvre · ^ v pour choisir · <b>colle</b> du JSON, un JWT, une URL, une image… · <b>glisse</b> un fichier n'importe où · <b>Ctrl+J</b> notes · <b>Tab</b> ou <b>?</b> question à l'IA · <b>?</b> (hors champ) raccourcis</p>
+      <div class="home-acts"><a class="home-new" id="homeNew" href="notes.html?new=1">+ Nouvelle note</a></div>
+      <p class="search-hint">Écris ce que tu cherches (outil ou note), ou <b>colle</b> / <b>glisse</b> un fichier. <b>Entrée</b> ouvre. <b>?</b> : raccourcis.</p>
     </div>
     <div id="suggest" class="suggest" hidden></div>
     <div id="results" class="results" role="listbox" aria-label="Résultats" hidden></div>
@@ -75,7 +77,7 @@
 <footer id="contact">
   <div class="wrap">
     <div class="footer-links" id="footerLinks"></div>
-    <div class="footer-copyright"><a href="#/sauvegarde">sauvegarde</a> &nbsp;·&nbsp; <a href="#" data-storage-btn>stockage</a> &nbsp;·&nbsp; <a href="#" data-keys-help>raccourcis (?)</a> &nbsp;·&nbsp; <a href="#" id="rainSwitch">pluie : off</a> &nbsp;·&nbsp; <a href="#" data-theme-btn data-theme-label>thème : défaut</a> &nbsp;·&nbsp; <a href="#" data-ai-settings>IA *</a> &nbsp;·&nbsp; <a href="#" data-feedback-btn>signaler / suggérer</a></div>
+    <div class="footer-copyright"><a href="#" class="foot-set" data-settings-btn>Réglages</a></div>
   </div>
 </footer>
 <div class="drop-veil" aria-hidden="true"><span>Dépose ton fichier : on choisit l'outil ensemble</span></div>
@@ -105,6 +107,7 @@
 <script defer src="js/pwa.js"></script>
 <script defer src="js/ctxmenu.js"></script>
 <script defer src="js/feedback.js"></script>
+<script defer src="js/settings.js"></script>
 <script defer src="js/storage.js"></script>
 <script defer src="js/eggs.js"></script>
 <script defer src="js/panel.js"></script>

@@ -40,6 +40,21 @@
   const barMore=bindMenu(mb,mm,'#barMore');
   if(barMore)window.barMore=barMore;
   bindMenu($('edMoreBtn'),$('edMoreMenu'),'#edActs');
+  /* v32 : menu ▾ à côté de « + Nouvelle note » : Photo -> note et les modèles (la liste déroulante #tplSel reste la source) */
+  const nm=$('newMenu'),nt=$('newTpls'),ts=$('tplSel');
+  function fillTpls(){
+    if(!nt||!ts)return;
+    nt.innerHTML=[...ts.querySelectorAll('option')].filter(o=>o.value).map(o=>
+      '<button type="button" class="btn" role="menuitem" data-new-tpl="'+esc(o.value)+'">'+esc(o.textContent.replace(/^Modèle : /,''))+'</button>').join('');
+  }
+  const newMenu=bindMenu($('newMoreBtn'),nm,'.new-row');
+  if($('newMoreBtn'))$('newMoreBtn').addEventListener('click',fillTpls,true);   // avant l'ouverture : la liste est à jour (mes modèles)
+  if(nm)nm.addEventListener('click',e=>{const b=e.target.closest('[data-new-tpl]');if(!b||!ts)return;
+    ts.value=b.dataset.newTpl;
+    if(ts.value==='__manage'){ts.dispatchEvent(new Event('change'));return;}
+    $('newBtn').click();});
+  fillTpls();
+  window.newMenu=newMenu;
   placeBar();
   if(mq.addEventListener)mq.addEventListener('change',placeBar);else mq.addListener(placeBar);
   addEventListener('resize',placeBar);

@@ -38,7 +38,7 @@ Le titre AVERSE reste en haut de l’accueil, les liens sociaux en bas de page (
 
 ## Accueil
 
-L’accueil est une recherche. On y voit le grand titre **AVERSE**, la barre (recherche et IA), puis tes **récents** (jusqu’à 6, hors favoris) et tes **favoris**. Une section vide est cachée. S’il n’y a pas encore de favori, un court conseil l’explique.
+L’accueil est une recherche. On y voit le grand titre **AVERSE**, la barre (recherche et IA), le bouton **+ Nouvelle note** (ouvre le carnet sur une note neuve, en 1 clic), tes **notes récentes** (les 4 dernières modifiées ; les notes d’exemple non touchées n’y sont pas), puis tes outils **récents** (jusqu’à 6, hors favoris) et tes **favoris**. La barre du haut mène aux **Autres outils**, au **Carnet** et à la **Synchro** (ouvre directement le panneau dans le carnet). Une section vide est cachée. S’il n’y a pas encore de favori, un court conseil l’explique.
 
 Tape quelques lettres (« jsn », « fusion pdf », « qr »…). **Entrée** ouvre le meilleur résultat, ↑ et ↓ pour choisir. Les notes du carnet et les fiches de l’aide-mémoire apparaissent aussi dans les résultats. **Ctrl+K** (⌘+K sur Mac) remet le curseur dans la recherche ; depuis une autre page, ça ramène à l’accueil.
 
@@ -50,7 +50,7 @@ Pour épingler un outil : l’étoile sur sa carte, en haut de sa page, ou un ap
 
 Chaque outil a une adresse (`index.html#/json`, `#/regex`, `#/pdfoutils`…) : on peut la mettre en marque-page, le bouton Retour du navigateur marche. **Échap** revient à la recherche.
 
-Les champs se souviennent de leur dernière valeur, sauf les mots de passe, les clés et les très gros textes. Les résultats ont un bouton copier. En haut de chaque outil, **→ Envoyer vers…** envoie le résultat vers un autre outil, et **→ Carnet** crée une note avec les entrées et les résultats.
+Les champs se souviennent de leur dernière valeur, sauf les mots de passe, les clés et les très gros textes. Les résultats ont un bouton copier. En haut de chaque outil, **→ Envoyer vers…** envoie le résultat vers un autre outil ; sa première ligne, **Carnet (nouvelle note)**, crée une note avec les entrées et les résultats. Dans un outil, l’action principale reste visible (ex. **Copier** pour JSON) ; les actions plus rares sont dans un petit **⋯**.
 
 Les familles moins utilisées (réseau, électronique, texte et dates, aide-mémoire) sont dans **Autres outils** (`#/autres`). Elles restent trouvables par la recherche.
 
@@ -156,11 +156,11 @@ Sur un écran étroit (environ 820 px et moins), les colonnes s’empilent, les 
 
 ### Barre, sur téléphone comme sur ordinateur
 
-À moins de 800 px de large, la barre du carnet montre **menu**, **← accueil** et **⋯**. Éditeur, Graphe, IA, Synchro (avec un point sur ⋯ en cas d’erreur) et les actions déjà dans ⋯ passent dans ce menu. Les actions d’une note (Exporter .md, PDF, Partager, Modèle, Supprimer) ont aussi leur propre **⋯**.
+À moins de 800 px de large, la barre du carnet montre **menu**, **← accueil** et **⋯**. Éditeur, Graphe, IA, Synchro (avec un point sur ⋯ en cas d’erreur) et les actions déjà dans ⋯ passent dans ce menu. Les actions d’une note (Exporter .md, PDF, Partager, Modèle, Supprimer) ont leur propre **⋯**, sur téléphone comme sur ordinateur. Dans la liste, **+ Nouvelle note** crée une note vide ; la petite flèche **▾** à côté propose les modèles et **Photo → note**. Sur téléphone, la liste se referme dès que la note est créée. Le menu ⋯ de la barre contient **Réglages** (style, stockage, signaler…).
 
 ### Pièces jointes, photo, dessin
 
-Tu peux joindre une image ou un PDF (bouton **+ Joindre**, glisser-déposer ou coller). Limites : 5 Mo par pièce (après compression), 50 Mo au total, 200 pièces. Les photos peuvent être compressées (réglage activé par défaut). Les fichiers restent sur l’appareil ; s’il y a une synchro, ils partent chiffrés vers le serveur (dans le quota de 50 Mo par personne, notes comprises). Un lien de partage de note **n’inclut pas** les pièces jointes.
+Tu peux joindre une image ou un PDF (bouton **+ Joindre**, glisser-déposer ou coller). **Dessin**, **Circuit** et le réglage de compression sont dans le petit **⋯** à côté. Limites : 5 Mo par pièce (après compression), 50 Mo au total, 200 pièces. Les photos peuvent être compressées (réglage activé par défaut). Les fichiers restent sur l’appareil ; s’il y a une synchro, ils partent chiffrés vers le serveur (dans le quota de 50 Mo par personne, notes comprises). Un lien de partage de note **n’inclut pas** les pièces jointes.
 
 **photo** (accueil ou carnet) : prendre ou choisir une image, lire le texte sur l’appareil (français + anglais), et en faire une note, avec la photo jointe si tu le veux. « Mettre au propre » par l’IA est optionnel : rien ne part sans un clic, et seulement le texte lu, jamais l’image.
 
@@ -233,13 +233,23 @@ Dans Chrome ou Edge, Ctrl+Maj+C est aussi le raccourci de l’inspecteur : selon
 
 ## Apparence
 
-Le lien **thème** en bas de page (ou **apparence** dans le carnet) ouvre une seule fenêtre : le thème et la couleur.
+Tous les réglages sont dans **une seule fenêtre, Réglages** : le lien en bas de l’accueil, ou **⋯ → Réglages** dans le carnet. On y trouve le **style** (1 clic), la synchro, la sauvegarde, le stockage, la pluie, les raccourcis, l’assistant IA et « signaler ».
 
-Thèmes : **Défaut**, **Néon**, **Papier** (fond clair), **Terminal**, **Nuit d’orage** (pluie plus dense, éclairs discrets ; aucun éclair si tu as demandé moins d’animations).
+Trois **styles** :
 
-La couleur d’accent est **blanche** par défaut. Tu peux choisir violet, rouge, bleu, vert, orange, rose, cyan, jaune, ou n’importe quelle couleur. Une couleur trop sombre (ou trop claire sur Papier) est adaptée pour rester lisible. Un choix déjà enregistré est respecté.
+- **Nuit chaude** (par défaut) : fond brun très sombre, texte crème, boutons ambre, coins arrondis, texte en casse normale.
+- **Papier encre** : fond papier clair, texte encre brune, boutons terre cuite, titres en serif, coins arrondis.
+- **Classique** : l’ancien AVERSE, noir, police à chasse fixe, majuscules espacées, coins carrés.
 
-La **pluie** est désactivée par défaut, sauf dans le thème Nuit d’orage. Le lien « pluie : off/on » est en bas de page.
+Les coins arrondis de Nuit chaude et Papier encre utilisent `corner-shape: squircle` quand le navigateur le connaît (Chrome / Edge récents) : la courbe se raccorde au côté sans « cassure » (continuité de courbure). Ailleurs, c’est un `border-radius` classique : même taille, juste un arrondi circulaire. Rien à télécharger, aucun script. Tout est dans `css/doux.css`, actif seulement pour ces deux styles (attribut `data-doux` sur `<html>`).
+
+**Couleur et autres thèmes…** (dans Réglages) ouvre la fenêtre **Apparence** : les trois styles, les autres thèmes (**Néon**, **Terminal**, **Nuit d’orage** : pluie plus dense, éclairs discrets ; aucun éclair si tu as demandé moins d’animations) et la couleur d’accent.
+
+Un ancien réglage est repris tout seul : **Papier** devient **Papier encre** ; l’ancien **Défaut** (jamais enregistré) donne le nouveau défaut, Nuit chaude. Pour retrouver l’ancien look : Réglages → **Classique**. Les vieilles sauvegardes sont converties de la même façon à l’import.
+
+Sans couleur choisie, chaque style a sa teinte (crème, encre brune, blanc pour Classique). Une couleur choisie remplace aussi celle des boutons. Tu peux choisir violet, rouge, bleu, vert, orange, rose, cyan, jaune, ou n’importe quelle couleur. Une couleur trop sombre (ou trop claire sur Papier encre) est adaptée pour rester lisible. Un choix déjà enregistré est respecté.
+
+La **pluie** est désactivée par défaut, sauf dans le thème Nuit d’orage. Elle se règle dans **Réglages → Pluie**.
 
 Quelques surprises sans importance : le code Konami affiche des confettis ; taper « pluie » ou « averse » dans la recherche lance une courte averse ; cliquer 5 fois sur le titre AVERSE fait dégouliner les lettres.
 
@@ -385,15 +395,15 @@ La langue des réponses se règle (Auto, Français, English). L’interface rest
 
 ## Hors-ligne et cache
 
-Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v31`.
+Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v32`.
 
 - Les pages HTML sont d’abord cherchées sur le réseau (pour voir une nouvelle version tout de suite si tu es en ligne), et prises dans le cache si tu es hors ligne.
 - Le reste est d’abord pris dans le cache, puis mis à jour en arrière-plan.
 - L’OCR (~11 Mo), le moteur d’IA locale, KaTeX, la bibliothèque PDF et le QR code **ne sont pas** téléchargés à l’installation. Ils le sont à la première utilisation, dans des caches à part (`averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, plus `transformers-cache` pour le modèle), qui survivent aux mises à jour du site.
 
-Ce nom de cache (`averse-v31`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
+Ce nom de cache (`averse-v32`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
 
-À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v30` → `averse-v31`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
+À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v31` → `averse-v32`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
 
 Quand un nouveau service worker est prêt (à l’ouverture, au retour sur l’onglet, ou environ toutes les 30 minutes), un bandeau **Nouvelle version disponible · Recharger** s’affiche. Recharger enregistre d’abord une note en cours de frappe, puis active le nouveau service worker et recharge la page, une seule fois. GitHub Pages peut aussi garder un court instant l’ancien `sw.js`.
 
@@ -401,7 +411,7 @@ AVERSE ne supprime que ses propres caches (ceux dont le nom commence par `averse
 
 ## Stockage
 
-Le lien **stockage** (pied de page, menu ⋯ du carnet, ou la palette Ctrl+K) ouvre un panneau : l’espace utilisé sur l’appareil, la taille des notes et des pièces jointes, et celle de chaque cache (appli, bibliothèques, OCR, modèle IA). On peut vider **uniquement** les caches lourds, après confirmation — jamais les notes ni les pièces jointes. Un bouton permet de demander un stockage persistant (`navigator.storage.persist`), pour que le navigateur évite d’effacer le site s’il manque de place.
+**Stockage** (dans Réglages, ou la palette Ctrl+K) ouvre un panneau : l’espace utilisé sur l’appareil, la taille des notes et des pièces jointes, et celle de chaque cache (appli, bibliothèques, OCR, modèle IA). On peut vider **uniquement** les caches lourds, après confirmation — jamais les notes ni les pièces jointes. Un bouton permet de demander un stockage persistant (`navigator.storage.persist`), pour que le navigateur évite d’effacer le site s’il manque de place.
 
 **Dans le navigateur (localStorage), entre autres :**
 
@@ -424,7 +434,7 @@ Le lien **stockage** (pied de page, menu ⋯ du carnet, ou la palette Ctrl+K) ou
 - `averse-sync` : clé maître de la nouvelle synchro, enveloppée par une clé d’appareil non extractible
 - `averse-ai` : vecteurs des notes et clé d’appareil pour l’IA
 
-**Caches :** `averse-v31` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
+**Caches :** `averse-v32` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
 
 La Sauvegarde complète reprend notes, pièces jointes, favoris, récents, champs d’outils (sans secrets), thème, couleur, pluie et modèles. Elle ne reprend pas le jeton GitHub, les clés d’IA, ni les réglages de la synchro.
 
@@ -439,7 +449,7 @@ sw.js               hors-ligne, réception des partages
 manifest.json       installation, raccourcis, « Ouvrir avec », partage
 icon.svg, icons/    icônes (y compris « maskable » 192 et 512)
 fonts/              JetBrains Mono et Big Shoulders Display (woff2, OFL)
-css/                base, accueil, outils, carnet, IA, circuit, polices…
+css/                base, accueil, outils, carnet, IA, circuit, polices… ; doux.css = forme des styles Nuit chaude / Papier encre
 server/             Worker de synchro (local : wrangler dev)
 js/
   core.js           petites fonctions communes
@@ -450,6 +460,7 @@ js/
   keys.js           raccourcis et aide « ? »
   ctxmenu.js        menu clic droit
   backup.js         sauvegarde complète
+  settings.js       la fenêtre Réglages (accueil et carnet)
   theme.js, accent.js, rain.js, eggs.js, pwa.js, wco.js, feedback.js, data.js, storage.js, md-import.js, sync.js
   notes.js, notes-page.js, notes-graph.js, notes-tpl.js, notes-att.js, notes-share.js
   split.js          séparateurs du carnet
@@ -487,19 +498,19 @@ Ce dépôt ne contient pas de configuration Playwright. La suite livrée avec le
 
 Le site est servi par GitHub Pages, depuis la branche `main`, dossier `/` (racine du dépôt), à [https://gabrealx.github.io/averse/](https://gabrealx.github.io/averse/).
 
-**Un seul numéro de version.** Le numéro que l’on voit sur GitHub, le nom du cache du service worker, le tag et la Release sont la même chose. Exemple : la version 31, c’est le cache `averse-v31`, le tag `v31`, et une Release GitHub intitulée « AVERSE v31 ». La version affichée dans **Signaler** est lue automatiquement depuis ce nom de cache.
+**Un seul numéro de version.** Le numéro que l’on voit sur GitHub, le nom du cache du service worker, le tag et la Release sont la même chose. Exemple : la version 32, c’est le cache `averse-v32`, le tag `v32`, et une Release GitHub intitulée « AVERSE v32 ». La version affichée dans **Signaler** est lue automatiquement depuis ce nom de cache.
 
 1. Travaille sur une branche, à partir de `main`.
-2. Si tu changes des fichiers de l’appli, augmente le nom du cache dans `sw.js` (`averse-v31` → `averse-v31`, etc.). Ajoute tout nouveau fichier nécessaire hors ligne dans la liste `ASSETS`.
-3. Ouvre une pull request vers `main`, titrée « AVERSE v31 » (ou le numéro suivant).
+2. Si tu changes des fichiers de l’appli, augmente le nom du cache dans `sw.js` (`averse-v32` → `averse-v33`, etc.). Ajoute tout nouveau fichier nécessaire hors ligne dans la liste `ASSETS`.
+3. Ouvre une pull request vers `main`, titrée « AVERSE v32 » (ou le numéro suivant).
 4. C’est le propriétaire du dépôt qui fusionne. Ne pas fusionner à la place.
 5. Crée une Release GitHub **en brouillon** pour le même numéro, sans la publier tout de suite :
 
 ```
-gh release create v31 --draft --target main --title "AVERSE v31" --notes "…"
+gh release create v32 --draft --target main --title "AVERSE v32" --notes "…"
 ```
 
-Si la Release est créée **avant** la fusion, vise la branche de la version (`--target v31`) plutôt que `main`, pour que le tag ne pointe pas encore sur l’ancienne version.
+Si la Release est créée **avant** la fusion, vise la branche de la version (`--target v32`) plutôt que `main`, pour que le tag ne pointe pas encore sur l’ancienne version.
 
 6. Après la fusion, publie la Release. GitHub Pages republie le site. Les visiteurs voient le bandeau **Nouvelle version disponible · Recharger**.
 
@@ -517,4 +528,4 @@ La recherche le trouve, et la page existe à `#/monoutil`. Les familles sont la 
 
 ## Signaler un problème
 
-Le lien **signaler / suggérer** (pied de page, carnet, ou la recherche « signaler ») ouvre un ticket GitHub prérempli (bug, idée ou demande) sur le dépôt [GabRealX/averse](https://github.com/GabRealX/averse). Rien ne part tant que tu ne valides pas sur GitHub (il faut un compte). Les infos techniques, si tu les joins, ne contiennent pas tes notes, tes jetons ni l’adresse complète de la page. La version indiquée est celle du cache du service worker (par exemple `v31 (cache averse-v31)`).
+**Signaler / suggérer** (dans Réglages, ou la recherche « signaler ») ouvre un ticket GitHub prérempli (bug, idée ou demande) sur le dépôt [GabRealX/averse](https://github.com/GabRealX/averse). Rien ne part tant que tu ne valides pas sur GitHub (il faut un compte). Les infos techniques, si tu les joins, ne contiennent pas tes notes, tes jetons ni l’adresse complète de la page. La version indiquée est celle du cache du service worker (par exemple `v31 (cache averse-v31)`).

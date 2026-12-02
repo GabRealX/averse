@@ -183,7 +183,9 @@ function tplOf(v){if(!v||typeof TPL==='undefined')return null;return v.startsWit
 function newNote(title,tpl){
   const T=tplOf(tpl),X=T?TPL.expand(T):null;
   const id=uid();data.notes[id]={id:id,title:X?X.title:(title||'Sans titre'),tags:X?X.tags:[],created:now(),updated:now(),body:X?X.body:''};
-  data.openId=id;save();renderAll();$('titleIn').focus();$('titleIn').select&&$('titleIn').select();
+  data.openId=id;save();renderAll();
+  if(innerWidth<=820)$('side').classList.remove('open');   // v32 : sur téléphone, la liste se referme pour montrer la note
+  $('titleIn').focus();$('titleIn').select&&$('titleIn').select();
 }
 async function delNote(){
   const n=data.notes[data.openId];if(!n)return;
@@ -497,7 +499,7 @@ function bakBar(){
   }
   const num=k=>{try{return+localStorage.getItem(k)||0;}catch(e){return 0;}},day=864e5,last=num('averse-last-backup');
   let cloud=false;try{cloud=!!localStorage.getItem(sessionStorage.getItem('averse-tests')==='1'?'averse-tests-cloud':'averse-cloud');}catch(e){}
-  const need=Object.keys(data.notes).length>=3&&!FS.h&&!cloud&&Date.now()-last>14*day&&Date.now()-num('averse-bak-snooze')>3*day;
+  const need=allNotes().filter(n=>!isSeed(n)).length>=3&&   /* v32 : les notes d'exemple ne comptent pas */!FS.h&&!cloud&&Date.now()-last>14*day&&Date.now()-num('averse-bak-snooze')>3*day;
   bar.hidden=!need;if(!need){bar.innerHTML='';return;}
   const ago=last?'il y a '+Math.max(1,Math.round((Date.now()-last)/day))+' jour(s)':'jamais';
   bar.innerHTML='<b>Pense à sauvegarder.</b> Tes notes sont enregistrées <b>uniquement dans ce navigateur</b> : si tu vides les données du site ou que tu changes d\'appareil, elles disparaissent. Dernière sauvegarde : '+ago+'.'+
@@ -603,6 +605,7 @@ function openNoteFromGraph(n){if(G.focus)setFocus(null);setView('editor');$$('.s
   const qq=new URLSearchParams(location.search).get('q');if(qq)query=qq;
   wire();if(qq)$('search').value=qq;renderAll();fsRestore();
   if(/[?&]print=1/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash);setTimeout(printNote,300);}   // « Exporter PDF » depuis le panneau
+  if(/[?&]new=1/.test(location.search)){history.replaceState(null,'',location.pathname);newNote();}   // v32 : « + Nouvelle note » de l'accueil
   addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;if(!sessionStorage.getItem('averse-tests')&&localStorage.getItem('averse-tests-backup'))return;   // v5 : tests.html tourne dans un autre onglet -> on n'avale pas ses notes de test
   try{const d=JSON.parse(e.newValue);if(mergeNotes(d))renderAll();}catch(x){}});
 })();

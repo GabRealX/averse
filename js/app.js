@@ -41,7 +41,8 @@ const LIM={tool:8,note:8,memo:6};
 const CMDS=[
   {id:'feedback',title:'Signaler / Suggérer (bug, idée, demande)',words:'signaler suggerer suggestion bug probleme erreur idee demande feedback avis contact ticket'},
   {id:'accent',title:'Changer la couleur d\'accent',words:'couleur accent violet rouge bleu vert orange rose cyan jaune'},
-  {id:'theme',title:'Changer de thème (Défaut, Néon, Papier, Terminal, Nuit d\'orage)',words:'theme apparence neon papier terminal orage nuit defaut clair sombre'},
+  {id:'theme',title:'Changer de style (Nuit chaude, Papier encre, Classique…)',words:'theme style apparence chaude encre classique neon papier terminal orage nuit defaut clair sombre'},
+  {id:'settings',title:'Réglages (style, synchro, sauvegarde, stockage, pluie, IA)',words:'reglages parametres options settings preferences synchro sauvegarde pluie',run:()=>{if(window.SETTINGS)SETTINGS.open();}},
   {id:'storage',title:'Stockage (espace, caches, notes)',words:'stockage cache espace disque ocr modele ia vider persistant',run:()=>{if(window.STORE)STORE.open();}}];
 /* v7 : d'autres fichiers (ai.js…) peuvent ajouter leurs commandes : NOXE.cmds.push({id,title,words,run}) */
 NOXE.cmds=CMDS;
@@ -73,10 +74,22 @@ const card=t=>{
     '<button class="star'+(f?' on':'')+'" data-star="'+t.key+'" aria-pressed="'+f+'" title="'+(f?'Retirer des favoris':'Ajouter aux favoris')+'">'+(f?'*':'+')+'</button></div>';
 };
 const group=(title,list,extra)=>list.length||extra?'<div class="tool-group"><div class="tool-category">'+esc(title)+'</div><div class="tools">'+list.map(card).join('')+(extra||'')+'</div></div>':'';
+/* v32 : « Notes récentes » sur l'accueil (1 clic pour rouvrir une note). Les notes d'exemple non touchées ne comptent pas. */
+const SEED_T=['Bienvenue','Liens','Graphe'];
+function recentNotes(){
+  let d=null;try{d=JSON.parse(localStorage.getItem('noxe-notes')||'null');}catch(e){}
+  const ns=d&&d.notes&&typeof d.notes==='object'?Object.values(d.notes).filter(n=>n&&typeof n.id==='string'&&
+    !(Array.isArray(n.tags)&&n.tags.length===1&&n.tags[0]==='méta'&&SEED_T.includes(n.title)&&!n.pinned)):[];
+  if(!ns.length)return'';
+  const top=ns.sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,4);
+  return'<section class="home-notes" aria-labelledby="nrH"><h2 class="nr-head" id="nrH">Notes récentes</h2><div class="nr-list">'+top.map(n=>
+    '<a class="nr-item" href="notes.html#'+encodeURIComponent(n.id)+'"><b>'+esc(n.title||'Sans titre')+'</b><small>'+esc(String(n.body||'').replace(/[#*`>\[\]_-]+/g,' ').replace(/\s+/g,' ').trim().slice(0,90))+'</small></a>').join('')+
+    '</div></section>';
+}
 function renderHome(){
   /* v13 : seulement Récents (jusqu'à 6, hors favoris déjà listés) et Favoris. Section vide = cachée ; un court conseil si aucun favori. */
   const favs=NOXE.favs().map(toolOf).filter(Boolean),rec=NOXE.recents().map(toolOf).filter(t=>t&&!NOXE.isFav(t.key)).slice(0,6);
-  let html='';
+  let html=recentNotes();
   if(rec.length)html+=group('Récents',rec);
   if(favs.length)html+=group('Favoris',favs);
   else html+='<p class="hint-line home-fav-hint">Aucun favori pour l\'instant. Sur un outil, touche l\'étoile (ou appuie longtemps) pour l\'épingler ici.</p>';

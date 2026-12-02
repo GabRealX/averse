@@ -1,0 +1,221 @@
+/* doux.css — v32 : la forme des styles « Nuit chaude » (défaut) et « Papier encre ».
+   Les couleurs sont dans base.css (variables) ; ici : coins arrondis, casse normale, police d'interface, boutons pleins.
+   Le style « Classique » (et Néon, Terminal, Nuit d'orage) ne charge aucune de ces règles : il garde ses coins carrés.
+   Coins : border-radius partout ; là où le navigateur le sait (Chrome 139+…), corner-shape: squircle donne une courbure
+   continue (G2, pas de cassure entre le côté droit et l'arrondi). Rayon un peu plus grand avec squircle : à rayon égal,
+   une superellipse paraît plus « carrée » qu'un quart de cercle. Aucune image, aucun script : rien de plus à charger. */
+:root[data-doux]{--r-s:8px;--r:12px;--r-l:16px;--sh:0 14px 40px rgba(0,0,0,.38)}
+:root[data-theme="encre"]{--sh:0 14px 36px rgba(70,45,20,.14)}
+@supports (corner-shape:squircle){
+  :root[data-doux]{--r-s:12px;--r:18px;--r-l:24px}
+}
+/* fond : une lueur très légère (CSS seul, aucune image) */
+:root[data-theme="chaude"] body{background:radial-gradient(1100px 560px at 50% -12%,rgba(232,176,106,.13),transparent 60%),radial-gradient(800px 480px at 105% 105%,rgba(150,80,40,.09),transparent 55%),var(--bg) fixed}
+:root[data-theme="encre"] body{background:radial-gradient(1000px 520px at 50% -12%,rgba(180,83,47,.07),transparent 58%),var(--bg) fixed}
+:root[data-doux] body{font-weight:400;letter-spacing:0}
+/* casse normale : plus de MAJUSCULES espacées partout (le grand titre AVERSE et le logo restent en capitales) */
+:root[data-doux] :not(h1,.logo,.logo *){text-transform:none;letter-spacing:normal}
+:root[data-doux] .title-in{font-size:1.9rem}
+:root[data-doux] .note-item h4{font-family:var(--mono);font-weight:600;font-size:.9rem}
+:root[data-doux] .tool h3{font-size:1.12rem}
+:root[data-doux] .nav-links{font-size:.82rem;gap:6px}
+:root[data-doux] .nav-links a{padding:0 10px}
+:root[data-doux] .nav-links a:hover{background:rgba(var(--acc-rgb),.08)}
+:root[data-doux] .logo{letter-spacing:.14em}
+:root[data-theme="encre"] h1,:root[data-theme="encre"] .logo{font-weight:600;letter-spacing:.04em}
+/* le code et les dessins ASCII restent à chasse fixe */
+:root[data-doux] code,
+:root[data-doux] pre,
+:root[data-doux] .codebox,
+:root[data-doux] .modal textarea,
+:root[data-doux] .rendered pre code,
+:root[data-doux] kbd,
+:root[data-doux] .att-th.pdf{font-family:var(--code)}
+:root[data-doux] .write textarea{font-size:.95rem;line-height:1.75}
+:root[data-doux] .rendered p,:root[data-doux] .rendered li,:root[data-doux] .rendered blockquote{font-size:.95rem;line-height:1.7}
+/* coins */
+:root[data-doux] .btn,
+:root[data-doux] .ico-btn,
+:root[data-doux] .tag-chip,
+:root[data-doux] .seg,
+:root[data-doux] .segmented,
+:root[data-doux] .panes-tabs,
+:root[data-doux] .modal-star,
+:root[data-doux] .modal-send,
+:root[data-doux] .modal-note,
+:root[data-doux] .modal-close,
+:root[data-doux] .qbar-ph,
+:root[data-doux] .qbar-ai,
+:root[data-doux] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+:root[data-doux] select,
+:root[data-doux] .search,
+:root[data-doux] .ed-row .del,
+:root[data-doux] .set-x,
+:root[data-doux] .set-row,
+:root[data-doux] .set-th,
+:root[data-doux] .acc-th button,
+:root[data-doux] .acc-sw button,
+:root[data-doux] .ctx-db button,
+:root[data-doux] .res-item,
+:root[data-doux] .pal-item,
+:root[data-doux] .note-item,
+:root[data-doux] .nav-links a,
+:root[data-doux] .back,
+:root[data-doux] .home-new,
+:root[data-doux] .toast,
+:root[data-doux] .att-more>summary,
+:root[data-doux] .btn-more>summary,
+:root[data-doux] .new-menu .btn,
+:root[data-doux] .send-menu button,
+:root[data-doux] .ctx button,
+:root[data-doux] .att-th,
+:root[data-doux] .set-th b,
+:root[data-doux] .acc-th button b{border-radius:var(--r-s)}
+:root[data-doux] .big-search,
+:root[data-doux] textarea,
+:root[data-doux] .modal textarea,
+:root[data-doux] .results,
+:root[data-doux] .suggest,
+:root[data-doux] .nr-item,
+:root[data-doux] .tool,
+:root[data-doux] .project-card,
+:root[data-doux] .dropzone,
+:root[data-doux] .canvas-frame,
+:root[data-doux] .out,
+:root[data-doux] .rendered pre,
+:root[data-doux] .rendered code,
+:root[data-doux] .cf-bar,
+:root[data-doux] .bak-bar,
+:root[data-doux] .graph-legend,
+:root[data-doux] .graph-tools select,
+:root[data-doux] .graph-edit,
+:root[data-doux] .cloud-tok{border-radius:var(--r)}
+:root[data-doux] .modal,
+:root[data-doux] .ctx-dlg,
+:root[data-doux] .modal-card,
+:root[data-doux] .pal-box,
+:root[data-doux] .more-menu,
+:root[data-doux] .ed-more-menu,
+:root[data-doux] .new-menu,
+:root[data-doux] .att-pop,
+:root[data-doux] .btn-pop,
+:root[data-doux] .send-menu,
+:root[data-doux] .ctx,
+:root[data-doux] .ai-panel,
+:root[data-doux] .keys-box,
+:root[data-doux] .cw{border-radius:var(--r-l)}
+@supports (corner-shape:squircle){
+:root[data-doux] .btn,
+:root[data-doux] .ico-btn,
+:root[data-doux] .tag-chip,
+:root[data-doux] .seg,
+:root[data-doux] .segmented,
+:root[data-doux] .panes-tabs,
+:root[data-doux] .modal-star,
+:root[data-doux] .modal-send,
+:root[data-doux] .modal-note,
+:root[data-doux] .modal-close,
+:root[data-doux] .qbar-ph,
+:root[data-doux] .qbar-ai,
+:root[data-doux] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+:root[data-doux] select,
+:root[data-doux] .search,
+:root[data-doux] .ed-row .del,
+:root[data-doux] .set-x,
+:root[data-doux] .set-row,
+:root[data-doux] .set-th,
+:root[data-doux] .acc-th button,
+:root[data-doux] .acc-sw button,
+:root[data-doux] .ctx-db button,
+:root[data-doux] .res-item,
+:root[data-doux] .pal-item,
+:root[data-doux] .note-item,
+:root[data-doux] .nav-links a,
+:root[data-doux] .back,
+:root[data-doux] .home-new,
+:root[data-doux] .toast,
+:root[data-doux] .att-more>summary,
+:root[data-doux] .btn-more>summary,
+:root[data-doux] .new-menu .btn,
+:root[data-doux] .send-menu button,
+:root[data-doux] .ctx button,
+:root[data-doux] .att-th,
+:root[data-doux] .set-th b,
+:root[data-doux] .acc-th button b,
+:root[data-doux] .big-search,
+:root[data-doux] textarea,
+:root[data-doux] .modal textarea,
+:root[data-doux] .results,
+:root[data-doux] .suggest,
+:root[data-doux] .nr-item,
+:root[data-doux] .tool,
+:root[data-doux] .project-card,
+:root[data-doux] .dropzone,
+:root[data-doux] .canvas-frame,
+:root[data-doux] .out,
+:root[data-doux] .rendered pre,
+:root[data-doux] .rendered code,
+:root[data-doux] .cf-bar,
+:root[data-doux] .bak-bar,
+:root[data-doux] .graph-legend,
+:root[data-doux] .graph-tools select,
+:root[data-doux] .graph-edit,
+:root[data-doux] .cloud-tok,
+:root[data-doux] .modal,
+:root[data-doux] .ctx-dlg,
+:root[data-doux] .modal-card,
+:root[data-doux] .pal-box,
+:root[data-doux] .more-menu,
+:root[data-doux] .ed-more-menu,
+:root[data-doux] .new-menu,
+:root[data-doux] .att-pop,
+:root[data-doux] .btn-pop,
+:root[data-doux] .send-menu,
+:root[data-doux] .ctx,
+:root[data-doux] .ai-panel,
+:root[data-doux] .keys-box,
+:root[data-doux] .cw{corner-shape:squircle}
+}
+:root[data-doux] .seg,
+:root[data-doux] .segmented,
+:root[data-doux] .panes-tabs{overflow:hidden}
+:root[data-doux] .modal,
+:root[data-doux] .ctx-dlg,
+:root[data-doux] .modal-card,
+:root[data-doux] .pal-box,
+:root[data-doux] .more-menu,
+:root[data-doux] .ed-more-menu,
+:root[data-doux] .new-menu,
+:root[data-doux] .att-pop,
+:root[data-doux] .btn-pop,
+:root[data-doux] .send-menu,
+:root[data-doux] .ctx,
+:root[data-doux] .ai-panel,
+:root[data-doux] .keys-box,
+:root[data-doux] .cw{box-shadow:var(--sh)}
+/* cartes séparées (au lieu d'une grille à traits de 1 px) */
+:root[data-doux] .tools,:root[data-doux] .project-grid{gap:10px;background:transparent;border:0}
+:root[data-doux] .tool,:root[data-doux] .project-card{background:var(--panel);border:1px solid var(--line-2)}
+:root[data-doux] .tool:hover,:root[data-doux] a.project-card:hover{border-color:rgba(var(--pop-rgb),.45);background:var(--panel)}
+:root[data-doux] .results{overflow:hidden}
+:root[data-doux] .big-search{border-color:rgba(var(--pop-rgb),.30);font-size:1.05rem}
+:root[data-doux] .big-search:focus{border-color:var(--pop)}
+:root[data-theme="encre"] .big-search,:root[data-theme="encre"] .tool,:root[data-theme="encre"] .nr-item{box-shadow:0 4px 18px rgba(70,45,20,.06)}
+/* boutons principaux : couleur du style (ambre / terre cuite), ou la couleur choisie dans Apparence */
+:root[data-doux] .btn.primary,
+:root[data-doux] .seg button.active,
+:root[data-doux] .panes-tabs button.active,
+:root[data-doux] .segmented button.active,
+:root[data-doux] .tag-chip.on,
+:root[data-doux] .acc-dlg .ctx-db button[type=submit]{background:var(--pop);color:var(--on-pop);border-color:var(--pop)}
+:root[data-acc-own]{--pop:var(--fg);--on-pop:var(--bg);--pop-rgb:var(--acc-rgb)}
+:root[data-doux] :focus-visible{outline-color:var(--pop)}
+:root[data-doux] .note-item.active{border-left-color:var(--pop);background:rgba(var(--pop-rgb),.10)}
+:root[data-doux] .note-item{margin:2px 8px;border-bottom-color:transparent}
+:root[data-doux] .rendered a.wl{border-bottom-color:rgba(var(--pop-rgb),.7)}
+:root[data-doux] .split::before{background:rgba(var(--pop-rgb),.55)}
+:root[data-doux] .bar,:root[data-doux] nav{border-bottom-color:rgba(var(--pop-rgb),.16)}
+:root[data-doux] footer{border-top-color:rgba(var(--pop-rgb),.16)}
+:root[data-doux] .toast{background:var(--pop);color:var(--on-pop)}
+:root[data-theme="encre"] .side{background:rgba(255,250,241,.45)}
+:root[data-doux] .set-th[aria-checked="true"]{border-color:var(--pop);box-shadow:inset 0 0 0 1px var(--pop)}

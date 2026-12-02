@@ -54,13 +54,14 @@
 .acc-sw button[aria-checked="true"] i{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--c)}
 .acc-l{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-faint);margin:12px 0 6px}
 /* v7 : vignettes de thème (aperçu figé : chaque vignette montre son propre fond) */
-.acc-th{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.acc-th{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .acc-th button{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:1px solid var(--line);color:var(--fg-soft);font:inherit;font-size:.6rem;padding:6px 2px;cursor:pointer}
 .acc-th button b{display:block;width:34px;height:24px;line-height:24px;text-align:center;font-weight:600;border:1px solid var(--line-2)}
 .acc-th button[aria-checked="true"]{border-color:var(--fg);color:var(--fg)}
-.th-defaut b{background:#06060a;color:#ffffff;font-family:'JetBrains Mono',monospace}
+.th-chaude b{background:#171310;color:#f2d3a6;font-family:system-ui,sans-serif;border-radius:6px}
+.th-encre b{background:#f6f0e4;color:#3b2a1f;font-family:Georgia,serif;border-radius:6px}
+.th-classique b{background:#06060a;color:#ffffff;font-family:'JetBrains Mono',monospace}
 .th-neon b{background:#020108;color:#e670ff;text-shadow:0 0 6px #e670ff;font-family:'JetBrains Mono',monospace}
-.th-papier b{background:#f4eedf;color:#55467e;font-family:Georgia,serif}
 .th-terminal b{background:#000;color:#4dff88;font-family:ui-monospace,monospace}
 .th-orage b{background:linear-gradient(160deg,#0a1020,#04060c);color:#ffffff;font-family:'JetBrains Mono',monospace}
 @media(max-width:520px){.acc-th{grid-template-columns:repeat(3,1fr)}}
@@ -128,7 +129,7 @@
 .res-cmd em{color:var(--fg)}
 /* v6 : un display:flex / inline-flex l'emporte sur l'attribut hidden -> on le rétablit pour les éléments v6 qu'on cache */
 .sh-key[hidden],.tpl-b[hidden],.sh-info[hidden],.fb-techlist[hidden]{display:none}
-html[data-theme="papier"] .sh-info.warn{color:#7a4d0c}
+html[data-theme="encre"] .sh-info.warn{color:#7a4d0c}
 /* v7 : easter egg du titre (les lettres « dégoulinent » une fois) */
 .egg-drip{display:inline-block;animation:drip 1.6s cubic-bezier(.5,0,.6,1) both}
 @keyframes drip{0%{transform:none}35%{transform:translateY(.18em) scaleY(1.25)}60%{transform:translateY(.05em) scaleY(.92)}100%{transform:none}}
@@ -187,3 +188,19 @@ html[data-theme="papier"] .sh-info.warn{color:#7a4d0c}
 .mdi-dups label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;width:auto}
 .mdi-dups input[type=radio]{width:20px;height:20px;padding:0;flex:none;margin:0;accent-color:var(--fg);border:0;background:none}
 .mdi-list{margin:0 0 12px;padding-left:1.2em;font-size:.76rem;color:var(--fg-soft);max-height:20vh;overflow:auto}
+
+/* v32 : Réglages (js/settings.js) */
+.set-dlg{width:min(440px,100%);max-height:calc(100vh - 40px);overflow:auto}
+.set-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.set-head .ctx-dt{margin:0;font-size:.95rem}
+.set-x{min-width:44px;min-height:44px;background:transparent;border:1px solid var(--line-2);color:var(--fg-soft);cursor:pointer;font:inherit}
+.set-ths{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.set-th{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:72px;padding:10px 4px;background:transparent;border:1px solid var(--line);color:var(--fg-soft);font:inherit;font-size:.72rem;cursor:pointer}
+.set-th b{display:block;width:44px;height:28px;line-height:28px;text-align:center;font-weight:600;border:1px solid var(--line-2)}
+.set-th[aria-checked="true"]{border-color:var(--fg);color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.set-link{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;background:none;border:0;padding:0;color:var(--fg-soft);font:inherit;font-size:.76rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:8px 12px;margin:0 0 4px;
+  background:transparent;border:1px solid var(--line);color:var(--fg);font:inherit;font-size:.82rem;text-align:left;cursor:pointer}
+.set-row small{color:var(--fg-faint);font-size:.68rem;text-align:right}
+.set-row:hover,.set-row:focus-visible,.set-th:hover{border-color:var(--fg-soft)}
+.set-dlg .acc-l{margin:16px 0 8px}

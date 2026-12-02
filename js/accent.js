@@ -40,6 +40,7 @@ function readable(h){
    Néon ne sature pas le blanc (sinon il virerait au gris). Papier : readable() fonce pour le contraste. */
 function effective(h){
   const T=TH();if(!ok(h))h=DEF;
+  if(h.toLowerCase()===DEF&&T.doux&&T.base)h=T.base;   // v32 : Nuit chaude / Papier encre ont leur propre teinte tant qu'on n'en choisit pas
   const nearWhite=h===DEF||lum(rgb(h))>=.9;
   if(T.sat&&!nearWhite){const[hh,ss,ll]=hsl(rgb(h));h=hex(fromHsl(hh,ss<.08?0:Math.max(ss,.9),Math.min(.72,Math.max(.62,ll))));}   // Néon : vif
   return readable(h);
@@ -47,7 +48,9 @@ function effective(h){
 function get(){try{const v=localStorage.getItem(KEY);return ok(v)?v.toLowerCase():DEF;}catch(e){return DEF;}}
 /* pose la couleur sur la page (sans la mémoriser) */
 function apply(h){
+  const own=ok(h)&&h.toLowerCase()!==DEF;
   h=effective(h);const c=rgb(h),r=document.documentElement,BG=TH().bg;
+  if(own)r.dataset.accOwn='1';else delete r.dataset.accOwn;   // v32 : couleur choisie -> elle remplace aussi la couleur des boutons du style
   if(h===DEF&&BG.join()==='6,6,10'){r.style.removeProperty('--fg');r.style.removeProperty('--acc-rgb');}
   else{r.style.setProperty('--fg',h);r.style.setProperty('--acc-rgb',c.join(','));}
   r.dataset.accent=h;
@@ -75,15 +78,17 @@ function picker(){
   const ov=document.createElement('div');ov.className='ctx-ov';ov.id='accentDlg';
   ov.innerHTML='<form class="ctx-dlg acc-dlg" role="dialog" aria-modal="true" aria-labelledby="accT">'+
     '<div class="ctx-dt" id="accT">Apparence</div>'+
-    (window.THEME?'<div class="acc-l">Thème</div><div class="acc-th" role="radiogroup" aria-label="Thème">'+THEME.ids().map(k=>
-      '<button type="button" role="radio" data-th="'+k+'" class="th-'+k+'"><b>Aa</b><span>'+esc(THEME.LIST[k].name)+'</span></button>').join('')+'</div>':'')+
+    (window.THEME?(()=>{const b=k=>'<button type="button" role="radio" data-th="'+k+'" class="th-'+k+'"><b>Aa</b><span>'+esc(THEME.LIST[k].name)+'</span></button>',
+      ids=THEME.ids(),main=ids.filter(k=>THEME.LIST[k].main),rest=ids.filter(k=>!THEME.LIST[k].main);
+      return'<div class="acc-l">Style</div><div class="acc-th" role="radiogroup" aria-label="Style">'+main.map(b).join('')+'</div>'+
+        (rest.length?'<div class="acc-l">Autres thèmes</div><div class="acc-th" role="radiogroup" aria-label="Autres thèmes">'+rest.map(b).join('')+'</div>':'');})():'')+
     '<div class="acc-l">Couleur d\'accent</div>'+
     '<div class="acc-sw" role="radiogroup" aria-label="Couleurs prêtes">'+PRESETS.map(([n,c])=>
       '<button type="button" role="radio" data-acc="'+c+'" title="'+n+'" aria-label="'+n+'" style="--c:'+c+'"><i></i><span>'+n+'</span></button>').join('')+'</div>'+
     '<label class="acc-own">Autre couleur <input type="color" id="accPick" value="'+before+'"></label>'+
     '<div class="acc-prev"><span class="acc-demo-btn">bouton</span> <a href="#" tabindex="-1">un lien</a> <span class="acc-soft">texte secondaire</span></div>'+
     '<p class="acc-info" id="accInfo" aria-live="polite"></p>'+
-    '<div class="ctx-db"><button class="btn ghost" type="button" data-x>Annuler</button><button class="btn ghost" type="button" data-def>Blanc d\'origine</button><button class="btn primary" type="submit">OK</button></div></form>';
+    '<div class="ctx-db"><button class="btn ghost" type="button" data-x>Annuler</button><button class="btn ghost" type="button" data-def>Couleur d\'origine</button><button class="btn primary" type="submit">OK</button></div></form>';
   document.body.appendChild(ov);
   const f=ov.firstChild,info=f.querySelector('#accInfo'),pick=f.querySelector('#accPick');
   const show=(asked)=>{

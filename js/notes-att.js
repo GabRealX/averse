@@ -12,11 +12,15 @@ async function render(){
   const id=notesApi.current(),l=id?ATT.list(id):[],u=ATT.used();
   const have=await ATT.haveIds();
   if(id!==notesApi.current())return;                          // une autre note ouverte entre-temps
+  /* v32 : à l'écran, seulement « + Joindre » ; Dessin, + Circuit et la compression WebP sont rangés dans « ⋯ » */
+  const wasOpen=!!box.querySelector('.att-more[open]');
   box.innerHTML='<div class="att-h"><b>Pièces jointes</b><span class="att-n">'+(l.length?l.length+' · ':'')+'total '+ATT.mo(u.bytes)+' / 50 Mo</span>'+
+    '<span class="att-acts"><button type="button" class="ico-btn" id="attAdd" title="Joindre une image ou un PDF (5 Mo max) — ou glisse-dépose / colle sur la note">+ Joindre</button>'+
+    '<details class="att-more"'+(wasOpen?' open':'')+'><summary class="ico-btn" aria-label="Plus : dessin, circuit, compression" title="Dessin, circuit, compression des photos">⋯</summary><div class="att-pop">'+
     (window.DRAW?'<button type="button" class="ico-btn" id="drawAdd" title="Dessiner à main levée (doigt, stylet, souris) — le dessin est joint à la note"> Dessin</button>':'')+
     (window.CIRCUIT?'<select class="ico-btn" id="circAdd" aria-label="Insérer un schéma de circuit dans la note" title="Insère un schéma de circuit (résistances, LED, condensateur…) à l\'endroit du curseur : il s\'affiche en vrai schéma dans l\'aperçu"><option value="">+ Circuit</option>'+CIRCUIT.EXAMPLES.map((e,i)=>'<option value="'+i+'">'+esc(e[0])+'</option>').join('')+'</select>':'')+
-    '<button type="button" class="ico-btn" id="attAdd" title="Joindre une image ou un PDF (5 Mo max) — ou glisse-dépose / colle sur la note">+ Joindre</button>'+
-    '<label class="att-c" title="Les photos (JPG/PNG de plus de 200 Ko) sont recompressées en WebP si c\'est plus léger"><input type="checkbox" id="attWebp"'+(ATT.pref()?' checked':'')+'> compresser les photos (WebP)</label></div>'+
+    '<label class="att-c" title="Les photos (JPG/PNG de plus de 200 Ko) sont recompressées en WebP si c\'est plus léger"><input type="checkbox" id="attWebp"'+(ATT.pref()?' checked':'')+'> compresser les photos (WebP)</label>'+
+    '<div class="att-s">Synchro : chiffrées avec tes notes. Les liens de partage n\'incluent pas les pièces jointes.</div></div></details></span></div>'+
     (l.length?'<ul class="att-l">'+l.map(x=>'<li class="att-it" data-att-id="'+esc(x.id)+'">'+
       (isImg(x.type)||isDraw(x.type)?'<img class="att-th'+(isDraw(x.type)?' draw':'')+'" alt="" data-thumb="'+esc(x.id)+'">':'<span class="att-th pdf" aria-hidden="true">PDF</span>')+
       '<span class="att-nm" title="'+esc(x.name)+'">'+esc(x.name)+'<small>'+ATT.mo(x.size)+(have.has(x.id)?'':' · pas encore reçue ici')+'</small></span>'+
@@ -24,8 +28,7 @@ async function render(){
       (isDraw(x.type)?'<button type="button" class="ico-btn" data-att-act="edit">Modifier</button><button type="button" class="ico-btn" data-att-act="png" title="Exporter le dessin en image PNG">PNG</button>':
       '<button type="button" class="ico-btn" data-att-act="open">Ouvrir</button>')+'<button type="button" class="ico-btn" data-att-act="dl">Télécharger</button>'+
       '<button type="button" class="ico-btn danger" data-att-act="rm" aria-label="Supprimer la pièce jointe '+esc(x.name)+'">Supprimer</button></li>').join('')+'</ul>':
-      '<div class="att-e">Glisse-dépose une image ou un PDF ici, colle une capture (Ctrl+V), ou « + Joindre ».</div>')+
-    '<div class="att-s">Synchro : chiffrées avec tes notes. Les liens de partage n\'incluent pas les pièces jointes.</div>';
+      '<div class="att-e">Glisse-dépose une image ou un PDF ici, colle une capture (Ctrl+V), ou « + Joindre ».</div>');
   box.querySelectorAll('img[data-thumb]').forEach(async im=>{const id=im.dataset.thumb,m=ATT.get(id);
     if(m&&isDraw(m.type)){const d=await DRAW.load(id);if(d){im.src=DRAW.svgUrl(d);im.onload=()=>URL.revokeObjectURL(im.src);}return;}
     const u=await ATT.url(id);if(u)im.src=u;});
@@ -43,7 +46,7 @@ async function addFiles(files,o){
 }
 box.addEventListener('click',async e=>{
   if(e.target.closest('#attAdd')){inp.click();return;}
-  if(e.target.closest('#drawAdd')){DRAW.newIn();return;}
+  if(e.target.closest('#drawAdd')){const dm=box.querySelector('.att-more');if(dm)dm.open=false;DRAW.newIn();return;}
   if(e.target.closest('#circAdd'))return;
   const b=e.target.closest('[data-att-act]');if(!b)return;
   const id=b.closest('[data-att-id]').dataset.attId,m=ATT.get(id);if(!m)return;
@@ -60,7 +63,7 @@ box.addEventListener('click',async e=>{
 });
 box.addEventListener('change',e=>{
   if(e.target.id==='attWebp')ATT.setPref(e.target.checked);
-  if(e.target.id==='circAdd'&&e.target.value!==''){const x=CIRCUIT.EXAMPLES[+e.target.value];e.target.value='';       // v11 : un schéma de circuit dans la note
+  if(e.target.id==='circAdd'&&e.target.value!==''){const dm=box.querySelector('.att-more');if(dm)dm.open=false;const x=CIRCUIT.EXAMPLES[+e.target.value];e.target.value='';       // v11 : un schéma de circuit dans la note
     if(x)notesApi.insert(CIRCUIT.snippet(x[1],x[2]));}});
 inp.addEventListener('change',()=>{const f=[...inp.files];inp.value='';if(f.length)addFiles(f);});
 /* glisser-déposer sur l'éditeur */

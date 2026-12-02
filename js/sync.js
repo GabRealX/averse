@@ -704,8 +704,11 @@ async function init(){
   S=load();
   const h=location.hash.match(/^#syncpair=(.+)$/);
   if(h){history.replaceState(null,'',location.pathname+location.search);WS.pair=decodeURIComponent(h[1]);show('pairJoin');const inp=$('sy-pair');if(inp)inp.value=WS.pair;}
-  if(!S||!S.token){if(!(window.cloudSync&&cloudSync.configured()))ui('off');return;}
+  const want=!h&&/[?&]sync=1(&|$)/.test(location.search);   // v32 : « Synchro » depuis l'accueil (notes.html?sync=1)
+  if(want)history.replaceState(null,'',location.pathname+location.hash);
+  if(!S||!S.token){if(!(window.cloudSync&&cloudSync.configured()))ui('off');if(want)openPanel();return;}
   try{const mk=await deviceUnwrap();if(mk)await setMaster(mk);}catch(e){}
+  if(want)openPanel();
   if(!M.key){ui('lock');return;}
   ui('busy');watch();await syncNow('open');
 }

@@ -6,7 +6,9 @@
    Utilisé par l'outil « Sauvegarde » (tools/sauvegarde.js) et par le carnet (notes.html). */
 const BACKUP=(function(){
 const K={notes:'noxe-notes',fav:'averse-fav',recent:'averse-recent',fields:'averse-in',rain:'averse-rain',accent:'averse-accent',theme:'averse-theme'};
-const THEMES=['defaut','neon','papier','terminal','orage'];   // v7 (même liste que js/theme.js)
+const THEMES=['chaude','encre','classique','neon','terminal','orage'];   // v7 (même liste que js/theme.js) — v32 : nouveaux styles
+const OLD_THEMES={papier:'encre',defaut:'chaude'};                    // v32 : anciennes sauvegardes
+const normTheme=t=>typeof t==='string'&&Object.prototype.hasOwnProperty.call(OLD_THEMES,t)?OLD_THEMES[t]:t;
 const RE_HEX=/^#[0-9a-f]{6}$/i;
 const RE_ID=/^[\w-]{1,40}$/,MAXLEN=20000;
 const ID={test:k=>RE_ID.test(k)&&!/^(__proto__|constructor|prototype)$/.test(k)};   // jamais de clé qui toucherait au prototype
@@ -39,7 +41,7 @@ function build(){
     settings:{rain:raw(K.rain)==='on'?'on':'off'}};
   /* v6 : couleur d'accent (absente = violet d'origine) et modèles */
   const acc=raw(K.accent);if(acc&&RE_HEX.test(acc))data.settings.accent=acc.toLowerCase();
-  const th=raw(K.theme);if(th&&THEMES.includes(th)&&th!=='defaut')data.settings.theme=th;   // v7 : thème (absent = Défaut)
+  const th=normTheme(raw(K.theme));if(th&&THEMES.includes(th)&&th!=='chaude')data.settings.theme=th;   // v7 : thème (absent = défaut, Nuit chaude depuis v32)
   if(typeof TPL!=='undefined'){const t=TPL.payload();if(Object.keys(t.items).length||Object.keys(t.deleted).length)data.templates=t;}
   return{data,skipped};
 }
@@ -84,7 +86,7 @@ function validate(d){
     /* v15 : settings.style (ascii/normal) est ignoré, y compris dans les anciennes sauvegardes */
     if(st.rain==='on'||st.rain==='off')clean.settings.rain=st.rain;else if(st.rain!=null)rejected++;
     if(typeof st.accent==='string'&&RE_HEX.test(st.accent))clean.settings.accent=st.accent.toLowerCase();else if(st.accent!=null)rejected++;
-    if(typeof st.theme==='string'&&THEMES.includes(st.theme))clean.settings.theme=st.theme;else if(st.theme!=null)rejected++;
+    if(typeof st.theme==='string'&&THEMES.includes(normTheme(st.theme)))clean.settings.theme=normTheme(st.theme);else if(st.theme!=null)rejected++;
     /* v6 : modèles — chaque modèle est revérifié (TPL.clean) ; on n'en garde que des propres */
     const tp=d.templates;
     if(tp&&typeof tp==='object'&&typeof TPL!=='undefined'){
