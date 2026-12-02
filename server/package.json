@@ -1,0 +1,21 @@
+{
+  "name": "averse-sync",
+  "private": true,
+  "version": "31.0.0",
+  "description": "Serveur de synchro AVERSE (Cloudflare Worker + D1). Développement local uniquement dans cette passe.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8788 --local",
+    "test": "vitest run",
+    "invite": "node scripts/invite.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.12.14",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.51.0"
+  },
+  "allowScripts": {
+    "workerd@1.20260310.1": true,
+    "workerd@1.20261129.1": true
+  }
+}

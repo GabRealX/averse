@@ -2317,6 +2317,50 @@ T('Import Markdown (v30) : 500 fichiers restent rapides',async()=>{const S=snap(
     return 'scan '+sc.toFixed(0)+' ms, import '+ap.toFixed(0)+' ms';
   }finally{if(F)F.remove();restoreLS(S);}});
 
+
+T('Synchro (v31) : le bouton ouvre le nouveau panneau ; l\'ancienne UI Gist reste via cloudSync.open()',async()=>{
+  await frame('notes.html',()=>W.averseSync&&W.cloudSync);
+  W.averseSync.open();
+  await until(()=>{const h=W.document.querySelector('.cw h2');return h&&/Synchro entre appareils/.test(h.textContent);});
+  W.averseSync.close();
+  W.cloudSync.open();
+  await until(()=>W.document.querySelector('.cw[data-view="intro"]')||(W.cloudDebug&&W.cloudDebug.view()==='intro'));
+  if(W.cloudDebug)W.cloudDebug.close();
+  F.remove();
+});
+
+T('Synchro (v31) : notes d\'exemple non modifiées retirées sans marqueur ; code de secours : identifiant ≠ clé ; pièce jointe chiffrée',async()=>{const S=snap();try{
+  localStorage.removeItem('noxe-notes');
+  await frame('notes.html',()=>W.averseSync&&W.notesApi&&W.notesApi.isSeed);
+  const A=W.notesApi,all=()=>Object.values(A.all());
+  if(all().length!==3||!all().every(A.isSeed))throw new Error('3 exemples attendus : '+all().map(n=>n.title));
+  const keep=all().find(n=>n.title==='Liens');
+  W.notesApi.open(keep.id);const b=W.document.getElementById('bodyIn');b.value+='\nma ligne';b.dispatchEvent(new W.Event('input',{bubbles:true}));
+  await until(()=>!A.isSeed(A.get(keep.id)));
+  const n=A.dropSeeds();
+  if(n!==2||all().length!==1||all()[0].id!==keep.id)throw new Error('dropSeeds : '+n+' / '+all().map(x=>x.title));
+  const del=(JSON.parse(localStorage.getItem('noxe-notes')).deleted)||{};
+  if(Object.keys(del).length)throw new Error('marqueurs de suppression créés : '+JSON.stringify(del));
+  const D=W.averseSyncDebug;
+  if(D){
+    const code='AVERSE-R-ABCD-EFGH-IJKL-MNOP-QRST-UVWX';
+    const look=await D.recoveryLookup(code),key=await D.recoveryKey(code);
+    const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    if(look===b64(key))throw new Error('identifiant serveur = clé d\'enveloppe');
+    if(look!==await D.recoveryLookup('averse-r-abcd efgh ijkl mnop qrst uvwx'))throw new Error('normalisation du code');
+    D.M.key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    const bytes=new Uint8Array([1,2,3,250,251,252]),meta={id:'a1',name:'x.png',type:'image/png',size:6};
+    const enc=await D.sealAtt('a1',meta,bytes);
+    if(enc.length!==12+4+JSON.stringify(meta).length+6+16)throw new Error('taille chiffrée '+enc.length);
+    const o=await D.openAtt('a1',enc);
+    if(o.meta.name!=='x.png'||[...o.bytes].join()!==[...bytes].join())throw new Error('aller-retour');
+    let refused=false;try{await D.openAtt('a2',enc);}catch(e){refused=true;}
+    if(!refused)throw new Error('pièce jointe ouverte sous un autre identifiant');
+    D.M.key=null;
+  }
+  F.remove();
+}finally{restoreLS(S);}});
+
 (async()=>{
   let ok=0,skip=0,run=0;const box=$('res');
   const only=new URLSearchParams(location.search).get('only');      // tests.html?only=Graphe : ne lance que les tests dont le nom contient ce mot

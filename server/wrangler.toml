@@ -1,0 +1,18 @@
+# Worker AVERSE — déployé : https://averse-sync.gabmulr17.workers.dev (compte Cloudflare gratuit, D1 sans carte).
+name = "averse-sync"
+main = "src/index.js"
+compatibility_date = "2026-03-10"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "averse-sync"
+database_id = "2ce5296f-cc6c-4cec-a67b-00d9d8c6f3e3"
+migrations_dir = "migrations"
+
+[vars]
+ALLOWED_ORIGINS = "https://gabrealx.github.io,http://localhost,http://127.0.0.1"
+QUOTA_BYTES = "52428800"   # 50 Mo par compte
+
+# Secrets (INVITE_SECRET, SESSION_SECRET) : fichier .dev.vars en local,
+# `wrangler secret put` en production (jamais dans le dépôt).

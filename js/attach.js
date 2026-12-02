@@ -193,6 +193,19 @@ async function run(ctx,force){
   return out;
 }
 
+/* v31 : migration — lit SEULEMENT (aucune écriture) les fichiers de l'ancien Gist des pièces jointes */
+async function importFromGist(ctx,gid){
+  const out={down:0,err:0};if(!gid||!/^[0-9a-f]{20,40}$/.test(gid))return out;
+  const r=await ctx.gh('GET','/gists/'+gid,null,{notFound:'Gist des pièces jointes introuvable'});
+  const have=await haveIds(),files=r.json&&r.json.files||{};
+  for(const x of Object.values(meta().items)){
+    if(have.has(x.id))continue;const f=files[FNAME(x.id)];if(!f)continue;
+    try{let txt=f.content;if(f.truncated||txt==null)txt=await ctx.raw(f.raw_url);
+      const bytes=await unseal(ctx.key,x.id,txt);if(bytes.length!==x.size)throw new AttError('taille');
+      await putBlob(x.id,new Blob([bytes],{type:x.type}));out.down++;}catch(e){out.err++;}}
+  if(out.down)changed('import');
+  return out;
+}
 /* ---------- sauvegarde / export : tout, fichiers compris (base64) ---------- */
 async function exportAll(){
   const p=payload();if(!p)return null;
@@ -219,7 +232,7 @@ async function importAll(v){
   return n;
 }
 
-return{blob:getBlob,DRAWT,add,remove,removeNote,list,get,used,url,open,download,resolve,payload,merge,syncBlobs,sig,exportAll,validate,importAll,
+return{importFromGist,blob:getBlob,DRAWT,add,remove,removeNote,list,get,used,url,open,download,resolve,payload,merge,syncBlobs,sig,exportAll,validate,importAll,
   pref,setPref,on:f=>listen.push(f),mo,MAX,TOTAL,MAXN,TYPES,AttError,getBlob,haveIds,
   _seal:seal,_unseal:unseal,_dropBlob:id=>delBlob(id).then(()=>revoke(id)),_reset:async()=>{Object.keys(URLS).forEach(revoke);try{const d=await db();d.close();}catch(e){}dbp=null;}};
 })();

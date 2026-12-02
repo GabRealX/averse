@@ -4,7 +4,7 @@
    Ce nom est la seule source de la version affichée (Signaler / infos techniques) : ne pas la recopier ailleurs.
    Tous les chemins sont RELATIFS à ce fichier : le site marche aussi dans un sous-dossier
    (ex. https://toi.github.io/averse/ sur GitHub Pages). */
-const CACHE = 'averse-v30';
+const CACHE = 'averse-v31';
 const SHARE = 'averse-share';          // contenu partagé en attente (lu puis vidé par app.js)
 /* OCR (v4) : Tesseract.js pèse ~11 Mo (moteur wasm + langues). Il n'est PAS dans ASSETS : sinon chaque visiteur
    téléchargerait 11 Mo à l'installation, même sans jamais utiliser l'OCR, et à chaque nouvelle version du site.
@@ -30,7 +30,7 @@ const ASSETS = [
   './css/fonts.css', './css/base.css', './css/home.css', './css/tools.css', './css/app.css', './css/ui.css', './css/notes.css', './css/share.css',
   './js/core.js', './js/wco.js', './js/attach.js', './js/notes-att.js', './js/conflict.js', './js/photo.js', './js/data.js', './js/rain.js', './js/app.js', './js/detect.js', './js/panel.js', './js/notes.js',
   './js/keys.js', './js/pwa.js', './js/ctxmenu.js', './js/backup.js', './js/math.js',
-  './js/notes-graph.js', './js/notes-page.js', './js/vault.js', './js/cloud.js', './js/split.js',   // v5 : graphe ; v14 : séparateurs
+  './js/notes-graph.js', './js/notes-page.js', './js/vault.js', './js/cloud.js', './js/sync.js', './js/split.js',   // v5 : graphe ; v14 : séparateurs
   './js/theme.js', './js/eggs.js', './js/ai-mark.js', './js/ai.js', './js/ai-bar.js', './js/ai-notes.js', './js/ai-worker.js', './css/ai.css',   // v7
   './js/accent.js', './js/search.js', './js/storage.js', './js/md-import.js', './js/templates.js', './js/notes-tpl.js', './js/md.js', './js/share.js', './js/share-view.js', './js/notes-share.js', './js/draw.js', './js/feedback.js',   // v6
   './js/tools/base.js', './js/tools/image.js', './js/tools/editeur.js', './js/tools/pdf.js', './js/tools/reseau.js',

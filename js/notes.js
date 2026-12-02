@@ -46,15 +46,23 @@ addEventListener('beforeunload',()=>{try{localStorage.setItem(KEY,JSON.stringify
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}if(typeof fsLater==='function')fsLater();if(window.cloudLater)cloudLater();}   // v5 : + synchro Gist
 function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&d.notes)return d;}}catch(e){}return null;}
 
+/* v31 : les 3 notes d'exemple d'un carnet neuf. Tant qu'elles ne sont pas modifiées, la synchro ne les envoie pas,
+   et un nouvel appareil les retire à sa première synchro si le compte a déjà des notes (elles ne se mélangent pas). */
+const SEEDS=[
+  {title:'Bienvenue',body:'# Le carnet\nUn espace pour **garder des traces** de ce que tu apprends.\n\nRelie tes notes entre elles avec des liens : tape [[Liens]] pour pointer vers une autre note.\n\n- Recherche et filtre par tag à gauche\n- Bascule en vue [[Graphe]] pour voir tout le réseau\n- Tout reste sur ton appareil'},
+  {title:'Liens',body:'## Liens entre notes\nÉcris le titre d\'une note entre doubles crochets : `[[Bienvenue]]`.\n\nSi la note n\'existe pas encore, cliquer dessus la crée. Les notes qui pointent vers celle-ci apparaissent dans **Référencé par**.\n\nLiens externes classiques aussi : [Anthropic](https://www.anthropic.com) ou collés directement https://exemple.fr'},
+  {title:'Graphe',body:'## Le graphe\nChaque note est un nœud, chaque [[Liens]] une arête. Plus une note est reliée, plus son carré est grand.\n\nClique un nœud pour l\'ouvrir, glisse-le pour réorganiser.'}];
 function seed(){
-  const a=uid(),b=uid(),c=uid();
-  data.notes[a]={id:a,title:'Bienvenue',tags:['méta'],created:now(),updated:now(),
-    body:'# Le carnet\nUn espace pour **garder des traces** de ce que tu apprends.\n\nRelie tes notes entre elles avec des liens : tape [[Liens]] pour pointer vers une autre note.\n\n- Recherche et filtre par tag à gauche\n- Bascule en vue [[Graphe]] pour voir tout le réseau\n- Tout reste sur ton appareil'};
-  data.notes[b]={id:b,title:'Liens',tags:['méta'],created:now(),updated:now(),
-    body:'## Liens entre notes\nÉcris le titre d\'une note entre doubles crochets : `[[Bienvenue]]`.\n\nSi la note n\'existe pas encore, cliquer dessus la crée. Les notes qui pointent vers celle-ci apparaissent dans **Référencé par**.\n\nLiens externes classiques aussi : [Anthropic](https://www.anthropic.com) ou collés directement https://exemple.fr'};
-  data.notes[c]={id:c,title:'Graphe',tags:['méta'],created:now(),updated:now(),
-    body:'## Le graphe\nChaque note est un nœud, chaque [[Liens]] une arête. Plus une note est reliée, plus son carré est grand.\n\nClique un nœud pour l\'ouvrir, glisse-le pour réorganiser.'};
-  data.openId=a;save();
+  let first=null;
+  SEEDS.forEach(x=>{const id=uid();if(!first)first=id;data.notes[id]={id,title:x.title,tags:['méta'],created:now(),updated:now(),body:x.body};});
+  data.openId=first;save();
+}
+const isSeed=n=>!!n&&n.tags&&n.tags.length===1&&n.tags[0]==='méta'&&!n.pinned&&SEEDS.some(x=>x.title===n.title&&x.body===n.body);
+function dropSeeds(){                                      // retire les exemples non modifiés, SANS marqueur de suppression
+  const ids=Object.keys(data.notes).filter(id=>isSeed(data.notes[id]));
+  ids.forEach(id=>{delete data.notes[id];});
+  if(ids.length){if(!data.notes[data.openId])data.openId=null;try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}renderAll();}
+  return ids.length;
 }
 
 /* ===== ACCÈS NOTES ===== */
@@ -435,7 +443,7 @@ window.notesApi={
     if(r.n){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}renderAll();
       if(r.c)toast(r.c+' conflit(s) : les deux versions sont gardées (tag « conflit »)');}
     return r;},
-  base:baseNow,count:()=>Object.keys(data.notes).length,
+  base:baseNow,count:()=>Object.keys(data.notes).length,isSeed,dropSeeds,   // v31
   /* v9 : pour attach.js / photo.js / conflict.js */
   current:()=>data.openId,get:id=>data.notes[id]||null,all:()=>data.notes,open:id=>openNote(id),
   insert:t=>{const b=$('bodyIn');if(!b||!data.notes[data.openId])return;const a=b.selectionStart!=null?b.selectionStart:b.value.length,z=b.selectionEnd!=null?b.selectionEnd:a;

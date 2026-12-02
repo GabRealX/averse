@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- v5 : politique de sécurité (CSP). Cette page garde le jeton GitHub de la synchro : aucun script en ligne, aucun eval,
      et elle ne peut parler qu'à elle-même et à l'API GitHub. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://generativelanguage.googleapis.com https://api.openai.com https://openrouter.ai https://api.mistral.ai https://api.groq.com http://localhost:* http://127.0.0.1:* https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.workers.dev https://api.github.com https://gist.githubusercontent.com https://generativelanguage.googleapis.com https://api.openai.com https://openrouter.ai https://api.mistral.ai https://api.groq.com http://localhost:* http://127.0.0.1:* https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>AVERSE — carnet</title>
 <link rel="preload" href="fonts/jbm-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/bsd-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -41,7 +41,7 @@
     </div>
     <button class="ico-btn" id="aiBtn" title="Assistant IA : résumé, flashcards, demander à mes notes… (désactivé tant que tu ne le configures pas)">IA *</button>
     <span class="sync-state" id="syncState" role="status" aria-live="polite" hidden></span>
-    <button class="ico-btn" id="cloudBtn" title="Synchro chiffrée entre tes appareils (PC + téléphone) via un Gist GitHub secret">Synchro</button>
+    <button class="ico-btn" id="cloudBtn" title="Synchro chiffrée entre tes appareils">Synchro</button>
     <span class="sync-state" id="cloudState" role="status" aria-live="polite" hidden></span>
     <button class="ico-btn install-btn" data-install hidden>Installer</button>
     <!-- v9 : actions secondaires regroupées dans « ... » sur ordinateur (la barre tient à toutes les largeurs, même en appli
@@ -166,6 +166,7 @@
 <script defer src="js/share.js"></script>
 <script defer src="js/vault.js"></script>
 <script defer src="js/cloud.js"></script>
+<script defer src="js/sync.js"></script>
 <script defer src="js/split.js"></script>
 <script defer src="js/storage.js"></script>
 <script defer src="js/md-import.js"></script>
