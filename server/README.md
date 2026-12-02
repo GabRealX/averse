@@ -2,7 +2,7 @@
 
 Petit Cloudflare Worker, pour toi et quelques proches. Les notes arrivent **déjà chiffrées** : le serveur ne peut pas les lire. Chaque compte a 50 Mo (réglable avec `QUOTA_BYTES` dans `wrangler.toml`).
 
-**Ne déploie rien tant que tu n’as pas décidé de le faire.** En local :
+Déployé sur `https://averse-sync.gabmulr17.workers.dev` (compte Cloudflare gratuit). Les secrets ne sont jamais dans le dépôt. Pour tester en local, sans toucher au serveur en ligne :
 
 ```
 cp .dev.vars.example .dev.vars   # puis choisis INVITE_SECRET et SESSION_SECRET
@@ -17,14 +17,14 @@ Test de bout en bout (navigateur réel + passkeys virtuelles, contre ce Worker l
 
 Dans le carnet AVERSE, ouvre **Synchro** et indique `http://127.0.0.1:8788`.
 
-## Déploiement (plus tard)
+## Déploiement (déjà fait ; à refaire pour un autre compte)
 
 1. Compte Cloudflare (plan Free : pas de carte pour Workers + D1).
 2. `wrangler login`
 3. `wrangler d1 create averse-sync` — copie l’identifiant dans `wrangler.toml`.
 4. `wrangler d1 migrations apply averse-sync`
 5. `wrangler secret put INVITE_SECRET` et `wrangler secret put SESSION_SECRET`
-6. `wrangler deploy` — seulement avec ton accord.
+6. `wrangler deploy`.
 
 Détails, limites et invitations : voir `DOCUMENTATION.md`, sections « Synchro et sécurité » et « Déployer le serveur de synchro ».
 

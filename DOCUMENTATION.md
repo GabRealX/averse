@@ -317,7 +317,7 @@ Le bouton **Fichier** (menu ⋯ du carnet) peut lier le carnet à un fichier `.j
 
 ## Déployer le serveur de synchro
 
-Le code est dans le dossier `server/` du dépôt. **Cette version a été écrite et testée uniquement en local** (`wrangler dev`, jamais `wrangler deploy`). Le déploiement se fait plus tard, quand tu le décides.
+Le code est dans le dossier `server/` du dépôt. Il est **déployé** sur le compte Cloudflare gratuit de Gabriel : `https://averse-sync.gabmulr17.workers.dev`. Cette adresse est la valeur par défaut du champ « Adresse du serveur » dans Synchro : il n’y a rien à taper. Les secrets (`INVITE_SECRET`, `SESSION_SECRET`) ne sont pas dans le dépôt : ils sont dans le Worker et dans un fichier privé de la machine de travail.
 
 ### Choix du stockage
 
@@ -346,16 +346,16 @@ npm run dev       # http://127.0.0.1:8788  — reste sur ta machine
 npm run invite    # affiche un code d'invitation
 ```
 
-Dans AVERSE (carnet), mets `http://127.0.0.1:8788` comme adresse du serveur.
+Dans AVERSE (carnet), mets `http://127.0.0.1:8788` comme adresse du serveur (champ avancé de Synchro) pour tester sans toucher au serveur en ligne.
 
-### Plus tard, en ligne (seulement avec ton accord)
+### Déployer (ou redéployer) en ligne
 
 1. Crée un compte [Cloudflare](https://dash.cloudflare.com/sign-up) (e-mail, pas de carte pour le plan Free).
 2. Installe Wrangler : `npm i -g wrangler` puis `wrangler login`.
-3. Dans `server/` : crée la base `wrangler d1 create averse-sync`, copie l’`database_id` dans `wrangler.toml` (à la place de `local-dev-not-deployed`).
+3. Dans `server/` : crée la base `wrangler d1 create averse-sync`, copie l’`database_id` dans `wrangler.toml` (déjà fait pour le serveur de Gabriel ; à refaire seulement pour un autre compte).
 4. Applique le schéma : `wrangler d1 migrations apply averse-sync`.
 5. Enregistre les secrets : `wrangler secret put INVITE_SECRET` puis `wrangler secret put SESSION_SECRET`.
-6. Quand tu es prêt : `wrangler deploy`. L’URL ressemble à `https://averse-sync.<ton-compte>.workers.dev`.
+6. Quand tu es prêt : `wrangler deploy`. L’URL ressemble à `https://averse-sync.<ton-compte>.workers.dev` ; pour un autre compte, change aussi `DEFAULT_URL` dans `js/sync.js`.
 7. Dans AVERSE, indique cette URL. Si tu utilises un nom de domaine personnel (pas `workers.dev`), ajoute-le aussi dans la CSP de `notes.html` (`connect-src`) et dans `ALLOWED_ORIGINS` (variable du Worker).
 
 N’envoie jamais tes secrets dans le dépôt. Le fichier `.dev.vars` est ignoré par Git.

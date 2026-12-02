@@ -5,7 +5,7 @@
 const TEST=!!sessionStorage.getItem('averse-tests');
 const CFG='averse-sync-cfg';
 const IDB_NAME='averse-sync', IDB_STORE='kv';
-const DEFAULT_URL=''; /* à renseigner (champ avancé) ; en local : http://127.0.0.1:8788 */
+const DEFAULT_URL='https://averse-sync.gabmulr17.workers.dev'; /* serveur de Gabriel ; modifiable (champ avancé), ex. http://127.0.0.1:8788 en local */
 const PUSH_DELAY=2000, POLL=5*60*1000;
 const te=new TextEncoder(), td=new TextDecoder();
 
@@ -175,8 +175,8 @@ function show(view){
     '<button type="button" class="btn primary" data-act="login">Se connecter avec une passkey</button>'+
     '<button type="button" class="btn" data-act="register">Créer un compte avec un code d\'invitation</button>'+
     '</div>'+
-    field('url','Adresse du serveur (avancé)', urlOf()||'http://127.0.0.1:8788')+
-    '<p class="cw-small">Laisse vide tant que le serveur n\'est pas déployé, ou mets l\'URL locale (<code>http://127.0.0.1:8788</code>) pour tester.</p>'+
+    field('url','Adresse du serveur (avancé)', urlOf())+
+    '<p class="cw-small">Rien à changer en général. Pour tester en local : <code>http://127.0.0.1:8788</code>.</p>'+
     errbox()+
     '<p class="cw-small"><button type="button" class="cw-link" data-act="join">J\'ai un QR d\'appairage</button> · <button type="button" class="cw-link" data-act="recover">J\'ai un code de secours</button></p>'+
     '<p class="cw-small"><button type="button" class="cw-link" data-act="gist">Importer depuis GitHub (ancienne synchro)</button></p>'+
