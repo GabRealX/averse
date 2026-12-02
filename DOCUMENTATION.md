@@ -13,6 +13,7 @@ Cette page décrit ce qui existe réellement dans le code aujourd’hui. Pour un
 - [Raccourcis clavier](#raccourcis-clavier)
 - [Apparence](#apparence)
 - [Synchro et sécurité](#synchro-et-sécurité)
+- [Déployer le serveur de synchro](#déployer-le-serveur-de-synchro)
 - [Intelligence artificielle](#intelligence-artificielle)
 - [Hors-ligne et cache](#hors-ligne-et-cache)
 - [Stockage](#stockage)
@@ -159,7 +160,7 @@ Sur un écran étroit (environ 820 px et moins), les colonnes s’empilent, les 
 
 ### Pièces jointes, photo, dessin
 
-Tu peux joindre une image ou un PDF (bouton **+ Joindre**, glisser-déposer ou coller). Limites : 5 Mo par pièce (après compression), 50 Mo au total, 200 pièces. Les photos peuvent être compressées (réglage activé par défaut). Les fichiers restent sur l’appareil ; s’il y a une synchro, ils partent chiffrés dans un second Gist secret, séparé de celui des notes. Un lien de partage de note **n’inclut pas** les pièces jointes.
+Tu peux joindre une image ou un PDF (bouton **+ Joindre**, glisser-déposer ou coller). Limites : 5 Mo par pièce (après compression), 50 Mo au total, 200 pièces. Les photos peuvent être compressées (réglage activé par défaut). Les fichiers restent sur l’appareil ; s’il y a une synchro, ils partent chiffrés vers le serveur (dans le quota de 200 Mo). Un lien de partage de note **n’inclut pas** les pièces jointes.
 
 **photo** (accueil ou carnet) : prendre ou choisir une image, lire le texte sur l’appareil (français + anglais), et en faire une note, avec la photo jointe si tu le veux. « Mettre au propre » par l’IA est optionnel : rien ne part sans un clic, et seulement le texte lu, jamais l’image.
 
@@ -246,82 +247,103 @@ Les polices (Big Shoulders Display et JetBrains Mono) sont servies par le site, 
 
 ## Synchro et sécurité
 
-La synchro est **facultative**. Sans elle, tes notes restent uniquement sur l’appareil. Elle passe par un **Gist secret** de ton compte GitHub. Les notes sont chiffrées **avant** l’envoi : GitHub ne voit que du charabia, pas les titres, pas le contenu, pas le nombre de notes.
+La synchro est **facultative**. Sans elle, tes notes restent uniquement sur l’appareil, et l’appli marche toujours hors ligne. Quand elle est active, tes notes voyagent **déjà chiffrées** vers un petit serveur à toi (un Cloudflare Worker). Le serveur ne voit que des blobs opaques, un numéro de version et une date — pas tes titres, pas tes textes.
+
+Chaque compte a droit à **200 Mo**. Un code d’invitation à usage unique est obligatoire pour créer un compte (c’est toi, l’admin, qui les crées).
 
 ### Mise en route
 
-1. Dans le carnet, ouvre **Synchro**, puis **Commencer (premier appareil)**.
-2. L’assistant t’envoie créer un jeton GitHub (la case « gist » est déjà cochée). Ne coche rien d’autre. Expiration : « No expiration », ou une date lointaine (il faudra sinon en refaire un). Colle le jeton (il commence souvent par `ghp_`). Un jeton « fine-grained » avec seulement « Gists : Read and write » marche aussi.
-3. Choisis un **mot de passe de synchro** (au moins 10 caractères, une petite phrase c’est mieux), différent de celui de GitHub.
-4. Crée la **passkey** de cet appareil (empreinte, visage ou code PIN). Elle ne quitte pas l’appareil.
-5. Écris le **code de secours** sur papier, maintenant. Il n’est montré qu’une fois. C’est le seul moyen d’ouvrir la copie GitHub si tu perds tous tes appareils ou que tu oublies le mot de passe.
+1. Déploie d’abord le serveur (voir [plus bas](#déployer-le-serveur-de-synchro)), ou lance-le en local pour tester (`cd server && npm i && npm run dev`).
+2. Dans le carnet, ouvre **Synchro**. Dans le champ avancé, indique l’adresse du serveur (par exemple `https://averse-sync.toncompte.workers.dev`, ou `http://127.0.0.1:8788` en local).
+3. **Créer un compte avec un code d’invitation**, puis enregistre une **passkey** (empreinte, visage ou code PIN).
+4. Écris tout de suite le **code de secours** quelque part de sûr. Il n’est montré qu’une fois en clair. C’est lui qui te permet de retrouver tes notes si tu perds tes passkeys.
 
-Pour ajouter un téléphone ou un autre ordinateur : sur l’appareil déjà synchronisé, **Synchro → Ajouter un appareil**. Un QR code et un code s’affichent (valables 15 minutes, une seule fois). Sur l’autre appareil : **Synchro → « J’ai déjà la synchro sur un autre appareil »**, scanne ou colle le code, entre le mot de passe, crée la passkey. Le jeton passe dans le code, tu n’as pas à le recopier. Le code seul ne suffit pas : il faut aussi le mot de passe.
+Pour te reconnecter plus tard : **Se connecter avec une passkey**.
 
-Ensuite, la synchro se fait seule : à l’ouverture, au retour sur l’onglet (au plus une fois toutes les 20 secondes), 6 secondes après ta dernière frappe (au plus 60 secondes si tu tapes sans arrêt), et en quittant l’onglet s’il reste des modifications. Si la page reste visible sans rien faire, un coup d’œil toutes les 5 minutes ; rien si elle est cachée. Rien n’est envoyé si rien n’a changé. L’état s’affiche à côté du bouton : synchronisé, reçu d’un autre appareil — fusionné, erreur, verrouillée, appareil retiré.
+### Ajouter un appareil (QR)
 
-S’il reste des modifications non envoyées, le navigateur peut demander confirmation avant de fermer la page. Sur téléphone, c’est surtout l’envoi au passage en arrière-plan qui compte.
+Sur un appareil déjà connecté : **Synchro → Ajouter un appareil (QR)**. Un QR et un texte s’affichent (valables quelques minutes). Sur le nouvel appareil : **Synchro → J’ai un QR d’appairage**, scanne ou colle le code. Les deux écrans montrent un **court code à confirmer** : s’il est identique, valide. Le nouvel appareil enregistre ensuite sa propre passkey. La clé maître traverse l’échange (clés éphémères ECDH) ; le serveur ne la voit que chiffrée.
 
 ### Comment ça marche
 
-Une clé tirée au hasard chiffre les notes (AES-256-GCM). Cette clé n’est jamais envoyée en clair. Pour chaque appareil, elle est emballée avec une combinaison du mot de passe (PBKDF2-SHA256, 600 000 tours) **et** du secret de la passkey de cet appareil. Le mot de passe seul ne suffit pas, la passkey seule non plus. Le code de secours a sa propre enveloppe : il ouvre le coffre à lui seul.
+Une **clé maître** tirée au hasard chiffre chaque note (AES-256-GCM) avant l’envoi. Cette clé n’est jamais envoyée en clair.
 
-Chaque appareil garde, dans ce navigateur : le jeton (droit « gist » seulement), l’identifiant du Gist, et la clé des données sous une forme non exportable. Option **Verrouiller à chaque ouverture** : la clé n’est pas gardée, mot de passe et passkey sont redemandés à chaque fois.
+- Si le navigateur et l’authentificateur supportent l’extension WebAuthn **PRF**, la clé maître est enveloppée par un secret issu de la passkey.
+- Sinon, elle reste sur l’appareil sous une forme **non extractible**, et on s’appuie sur le QR d’appairage et le code de secours.
+- Le code de secours a sa propre enveloppe, stockée chiffrée sur le serveur.
 
-Le Gist s’appelle « AVERSE — carnet chiffré (ne pas modifier à la main) ». Le supprimer arrête la synchro, mais tes notes restent sur chaque appareil. Les pièces jointes voyagent dans un second Gist secret (« AVERSE — pièces jointes »), aussi chiffré.
+**PRF, en pratique (2026) :** l’API est présente dans Chrome / Edge 133+, Firefox 139+ et Safari 18+. Il faut aussi que le système et la passkey suivent : macOS 15+ et iOS 18+ (iCloud Keychain), Windows 11 après la mise à jour de février 2026 (Chrome 147+ / Firefox 148+), Android surtout via Chrome. Un appareil sans PRF reste utilisable (clé locale + QR + code de secours).
 
-Jamais de jeton, de mot de passe ou de code dans la console, ni dans la Sauvegarde. Le champ du jeton est masqué.
+L’envoi est **différé** après la frappe, et se relance à l’ouverture, au retour sur l’onglet, et de temps en temps. La synchro est **par note** (version + date) : on ne récupère que ce qui a changé. En cas d’édition des deux côtés, les deux versions sont gardées, l’ancienne en copie avec le tag « conflit » (comme pour le fichier lié). Les suppressions sont des marqueurs. Les pièces jointes partent aussi chiffrées, dans la limite des 200 Mo.
 
-Avant chaque envoi, AVERSE relit le Gist. Après l’envoi, elle vérifie que personne n’a écrit entre-temps. Sinon elle récupère cette version, fusionne, et renvoie.
+### Perte de passkey
 
-La passkey a besoin de l’extension **PRF** de WebAuthn. En pratique : Chrome ou Edge récents (Windows, Android, macOS), Safari sur iOS 18 / macOS 15. Si l’appareil ne sait pas, l’assistant affiche « Synchro impossible sur cet appareil » et rien n’est créé. On peut alors passer par **Sauvegarde** puis **Restaurer**.
+**Si tu as le code de secours** : sur le nouvel appareil, **Synchro → J’ai un code de secours**, colle le code, puis enregistre une nouvelle passkey.
 
-### Mot de passe oublié
+**Si tu as encore un appareil connecté** : ajoute le nouvel appareil par QR, même sans le code de secours.
 
-**Si tu as ton code de secours**
+**Si tu n’as plus aucun appareil, ni le code de secours** : la copie sur le serveur est illisible, par toi comme par quiconque. Tes notes restent sur chaque appareil qui les a déjà. Fais aussi des **Sauvegardes** de temps en temps.
 
-1. Crée un jeton GitHub avec seulement le droit « gist » (même page que pour la mise en route).
-2. Dans le carnet, ouvre **Synchro**. Si la synchro n’est pas active sur cet appareil, clique sur **« J’ai perdu mes appareils / mon mot de passe : code de secours »**.
-3. Colle le jeton, le code de secours, et choisis un **nouveau** mot de passe (au moins 10 caractères, deux fois).
-4. Crée une nouvelle passkey pour cet appareil.
+### Inviter un proche
 
-Les anciens appareils devront être ré-ajoutés (leurs passkeys sont liées à l’ancien mot de passe).
+1. Avec le serveur qui tourne, exécute `cd server && npm run invite` (en local), ou `curl` vers `https://ton-serveur/admin/invites` avec l’en-tête `Authorization: Bearer` suivi du secret d’invitation.
+2. Donne le code (il ressemble à `AVERSE-…`, une seule utilisation, 14 jours par défaut).
+3. La personne ouvre **Synchro**, indique l’adresse du serveur, crée son compte avec ce code, et écrit son propre code de secours.
 
-**Si tu n’as pas le code de secours**
+Chaque personne a son propre compte, isolé, et son propre quota de 200 Mo.
 
-La copie chiffrée sur GitHub est illisible, par toi comme par n’importe qui. Tes notes restent toutefois sur chaque appareil qui les a déjà.
+### Importer depuis GitHub (ancienne synchro)
 
-1. Sur un appareil qui a **toutes** tes notes : **Sauvegarder tout** (menu ⋯ du carnet).
-2. Dans **Synchro**, **Désactiver ici**.
-3. Recommence une synchro neuve (nouveau mot de passe), et cette fois écris le code de secours sur papier.
-4. Au besoin, **Restaurer** la sauvegarde sur un autre appareil, puis ajoute-le par QR code.
-
-Les appareils déjà réglés, s’ils ne sont pas en mode « verrouiller à chaque ouverture », continuent de synchroniser sans redemander le mot de passe. Pour en choisir un nouveau, il faut le code de secours (ou recréer un coffre comme ci-dessus).
-
-### Autres pertes
-
-| Tu perds | Conséquence |
-|---|---|
-| Un appareil | Les autres continuent. Retire-le : Synchro → appareils → **Retirer**. Si quelqu’un a pu le garder, change aussi le jeton. |
-| Ta passkey (réinstallation de Windows, etc.) | Cet appareil ne peut plus ouvrir le coffre (la synchro peut continuer tant que sa clé reste en mémoire). Retire-le, puis réajoute-le depuis un autre appareil (QR) ou avec le code de secours. |
-| Tous tes appareils, sans code de secours | La copie GitHub est perdue pour toujours. Fais aussi des sauvegardes de temps en temps. |
-| Le jeton GitHub | Il ne donne accès qu’à tes Gists, et le contenu est chiffré. Révoque-le quand même. |
-
-### Jeton GitHub
-
-Pour le changer : crée un nouveau jeton (seulement « gist »), puis dans Synchro → **Changer de jeton**, et révoque l’ancien sur [github.com/settings/tokens](https://github.com/settings/tokens). Une fois l’ancien jeton supprimé, un appareil qui l’avait ne peut plus rien lire ni écrire.
-
-Si GitHub refuse le jeton (erreur 401), AVERSE réessaie une fois après environ 2 secondes, puis affiche un message clair, avec un lien pour créer un jeton et un bouton **Changer de jeton**. Si GitHub envoie une date d’expiration, elle est montrée dans Synchro, avec un bandeau dans les 7 jours qui précèdent.
-
-### Limites et précautions
-
-Sur `gabrealx.github.io`, tous les projets GitHub Pages du même compte partagent le même stockage du navigateur. Un autre projet publié sur cette origine pourrait lire le jeton et le coffre local. Pour une vraie séparation, un domaine personnel (Settings → Pages → Custom domain) est plus sûr, ou ne rien publier d’autre sur ce compte Pages.
-
-GitHub limite le nombre de requêtes par heure. Si la limite est atteinte, AVERSE attend et réessaie plus tard. Les lectures où rien n’a changé (réponse 304) sont légères.
+L’ancienne synchro par **Gist secret** n’apparaît plus à l’ouverture de Synchro. Si tu avais déjà un coffre GitHub : connecte d’abord le nouveau serveur, puis **Importer depuis GitHub**. Déverrouille l’ancien Gist (jeton + mot de passe ou code de secours comme avant) : les notes arrivent dans le carnet local, puis **Synchroniser maintenant** les envoie vers le nouveau serveur. L’ancien code Gist reste dans l’appli le temps de cette migration.
 
 ### Autre synchro : un fichier
 
-Le bouton **Fichier** (menu ⋯ du carnet) peut lier le carnet à un fichier `.json` dans un dossier OneDrive, Google Drive ou Dropbox. Disponible dans Chrome ou Edge, sur ordinateur. Le fichier est relu toutes les 5 secondes quand l’onglet est visible. Même fusion que la synchro GitHub (y compris les conflits). Firefox, Safari et le mobile n’ont pas cette fonction : le bouton explique alors d’utiliser **Sauvegarde** puis **Restaurer**.
+Le bouton **Fichier** (menu ⋯ du carnet) peut lier le carnet à un fichier `.json` dans un dossier OneDrive, Google Drive ou Dropbox. Disponible dans Chrome ou Edge, sur ordinateur. Le fichier est relu toutes les 5 secondes quand l’onglet est visible. Même fusion (y compris les conflits). Firefox, Safari et le mobile n’ont pas cette fonction : le bouton explique alors d’utiliser **Sauvegarde** puis **Restaurer**.
+
+## Déployer le serveur de synchro
+
+Le code est dans le dossier `server/` du dépôt. **Cette version a été écrite et testée uniquement en local** (`wrangler dev`, jamais `wrangler deploy`). Le déploiement se fait plus tard, quand tu le décides.
+
+### Choix du stockage
+
+On utilise **D1** (base SQL de Cloudflare) pour les comptes, les sessions et les blobs chiffrés découpés en morceaux. Pas de carte bancaire : D1 est inclus dans le plan **Workers Free**. Limites utiles (doc officielle, décembre 2026) :
+
+- Workers Free : 100 000 requêtes / jour, 10 ms de CPU par appel — [Limits](https://developers.cloudflare.com/workers/platform/limits/)
+- D1 Free : 5 Go au total, **500 Mo par base**, 10 bases, 5 millions de lectures et 100 000 écritures par jour — [Pricing](https://developers.cloudflare.com/d1/platform/pricing/), [Limits](https://developers.cloudflare.com/d1/platform/limits/) (un morceau fait au plus 2 Mo ; on passe par des paramètres liés, parce qu’une requête SQL est limitée à 100 Ko)
+- KV Free : seulement 1 000 écritures / jour, trop juste ici — [KV pricing](https://developers.cloudflare.com/kv/platform/pricing/)
+- Durable Objects existent aussi en gratuit (SQLite), plus complexes sans bénéfice ici
+- **R2 a un palier gratuit (10 Go) mais exige un abonnement et un moyen de paiement** (« Complete the checkout flow ») — [R2 get started](https://developers.cloudflare.com/r2/get-started/), [changelog 25 nov. 2026](https://developers.cloudflare.com/changelog/post/2026-11-25-activate-pay-as-you-go-cli-mcp/)
+
+Avec plusieurs proches à 200 Mo, une seule base Free (500 Mo) peut devenir juste. Dans ce cas, tu pourras passer au plan Workers Paid (environ 5 $/mois, carte requise : 10 Go par base) ou répartir sur plusieurs bases. Pour toi et un ou deux proches qui n’utilisent pas tout le quota, le gratuit suffit souvent.
+
+Le plan Workers Free n’exige pas de carte pour créer un compte et utiliser Workers + D1.
+
+### En local (tests, maintenant)
+
+```
+cd server
+cp .dev.vars.example .dev.vars
+# édite INVITE_SECRET et SESSION_SECRET (des phrases longues, à toi)
+npm i
+npx wrangler d1 migrations apply averse-sync --local
+npm test          # tests du Worker, sans rien publier
+npm run dev       # http://127.0.0.1:8788  — reste sur ta machine
+npm run invite    # affiche un code d'invitation
+```
+
+Dans AVERSE (carnet), mets `http://127.0.0.1:8788` comme adresse du serveur.
+
+### Plus tard, en ligne (seulement avec ton accord)
+
+1. Crée un compte [Cloudflare](https://dash.cloudflare.com/sign-up) (e-mail, pas de carte pour le plan Free).
+2. Installe Wrangler : `npm i -g wrangler` puis `wrangler login`.
+3. Dans `server/` : crée la base `wrangler d1 create averse-sync`, copie l’`database_id` dans `wrangler.toml` (à la place de `local-dev-not-deployed`).
+4. Applique le schéma : `wrangler d1 migrations apply averse-sync`.
+5. Enregistre les secrets : `wrangler secret put INVITE_SECRET` puis `wrangler secret put SESSION_SECRET`.
+6. Quand tu es prêt : `wrangler deploy`. L’URL ressemble à `https://averse-sync.<ton-compte>.workers.dev`.
+7. Dans AVERSE, indique cette URL. Si tu utilises un nom de domaine personnel (pas `workers.dev`), ajoute-le aussi dans la CSP de `notes.html` (`connect-src`) et dans `ALLOWED_ORIGINS` (variable du Worker).
+
+N’envoie jamais tes secrets dans le dépôt. Le fichier `.dev.vars` est ignoré par Git.
 
 ## Intelligence artificielle
 
@@ -339,15 +361,15 @@ La langue des réponses se règle (Auto, Français, English). L’interface rest
 
 ## Hors-ligne et cache
 
-Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v30`.
+Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v31`.
 
 - Les pages HTML sont d’abord cherchées sur le réseau (pour voir une nouvelle version tout de suite si tu es en ligne), et prises dans le cache si tu es hors ligne.
 - Le reste est d’abord pris dans le cache, puis mis à jour en arrière-plan.
 - L’OCR (~11 Mo), le moteur d’IA locale, KaTeX, la bibliothèque PDF et le QR code **ne sont pas** téléchargés à l’installation. Ils le sont à la première utilisation, dans des caches à part (`averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, plus `transformers-cache` pour le modèle), qui survivent aux mises à jour du site.
 
-Ce nom de cache (`averse-v30`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
+Ce nom de cache (`averse-v31`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
 
-À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v29` → `averse-v30`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
+À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v30` → `averse-v31`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
 
 Quand un nouveau service worker est prêt (à l’ouverture, au retour sur l’onglet, ou environ toutes les 30 minutes), un bandeau **Nouvelle version disponible · Recharger** s’affiche. Recharger enregistre d’abord une note en cours de frappe, puis active le nouveau service worker et recharge la page, une seule fois. GitHub Pages peut aussi garder un court instant l’ancien `sw.js`.
 
@@ -365,7 +387,8 @@ Le lien **stockage** (pied de page, menu ⋯ du carnet, ou la palette Ctrl+K) ou
 - `averse-theme`, `averse-accent`, `averse-rain`, `averse-split`, `averse-graph`, `averse-read` (mode lecture du carnet)
 - `averse-tpl` : tes modèles de note
 - `averse-att` : la liste des pièces jointes (les fichiers sont dans IndexedDB)
-- `averse-cloud` : identifiant du Gist, jeton, appareil — **jamais exporté** dans la Sauvegarde
+- `averse-cloud` : ancienne synchro Gist (jeton, identifiant) — **jamais exporté** dans la Sauvegarde
+- `averse-sync-cfg` : adresse du nouveau serveur et jeton de session — **jamais exporté** dans la Sauvegarde
 - `averse-ai` : réglages IA (sans la clé)
 - `averse-ai-sec` : clé d’API chiffrée
 - `noxe-sync` : état de la synchro par fichier
@@ -376,7 +399,7 @@ Le lien **stockage** (pied de page, menu ⋯ du carnet, ou la palette Ctrl+K) ou
 - `averse-att` : contenu des pièces jointes
 - `averse-ai` : vecteurs des notes et clé d’appareil pour l’IA
 
-**Caches :** `averse-v30` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
+**Caches :** `averse-v31` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
 
 La Sauvegarde complète reprend notes, pièces jointes, favoris, récents, champs d’outils (sans secrets), thème, couleur, pluie et modèles. Elle ne reprend pas le jeton GitHub, les clés d’IA, ni les réglages de la synchro.
 
@@ -392,6 +415,7 @@ manifest.json       installation, raccourcis, « Ouvrir avec », partage
 icon.svg, icons/    icônes (y compris « maskable » 192 et 512)
 fonts/              JetBrains Mono et Big Shoulders Display (woff2, OFL)
 css/                base, accueil, outils, carnet, IA, circuit, polices…
+server/             Worker de synchro (local : wrangler dev)
 js/
   core.js           petites fonctions communes
   app.js            accueil : recherche, favoris, récents, collage, dépôt, routage
@@ -401,7 +425,7 @@ js/
   keys.js           raccourcis et aide « ? »
   ctxmenu.js        menu clic droit
   backup.js         sauvegarde complète
-  theme.js, accent.js, rain.js, eggs.js, pwa.js, wco.js, feedback.js, data.js, storage.js, md-import.js
+  theme.js, accent.js, rain.js, eggs.js, pwa.js, wco.js, feedback.js, data.js, storage.js, md-import.js, sync.js
   notes.js, notes-page.js, notes-graph.js, notes-tpl.js, notes-att.js, notes-share.js
   split.js          séparateurs du carnet
   md.js, math.js, attach.js, draw.js, photo.js, conflict.js
@@ -426,7 +450,7 @@ Puis ouvre [http://localhost:8000](http://localhost:8000).
 
 ## Tests
 
-Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **236** tests. Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
+Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **237** tests dans `tests.html`, plus les tests du Worker (`cd server && npm test`). Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
 
 `tests.html?only=Graphe` ne lance que les tests dont le nom contient ce mot. On peut enchaîner plusieurs mots avec `|`.
 
@@ -438,10 +462,10 @@ Ce dépôt ne contient pas de configuration Playwright. La suite livrée avec le
 
 Le site est servi par GitHub Pages, depuis la branche `main`, dossier `/` (racine du dépôt), à [https://gabrealx.github.io/averse/](https://gabrealx.github.io/averse/).
 
-**Un seul numéro de version.** Le numéro que l’on voit sur GitHub, le nom du cache du service worker, le tag et la Release sont la même chose. Exemple : la version 30, c’est le cache `averse-v30`, le tag `v30`, et une Release GitHub intitulée « AVERSE v30 ». La version affichée dans **Signaler** est lue automatiquement depuis ce nom de cache.
+**Un seul numéro de version.** Le numéro que l’on voit sur GitHub, le nom du cache du service worker, le tag et la Release sont la même chose. Exemple : la version 31, c’est le cache `averse-v31`, le tag `v31`, et une Release GitHub intitulée « AVERSE v31 ». La version affichée dans **Signaler** est lue automatiquement depuis ce nom de cache.
 
 1. Travaille sur une branche, à partir de `main`.
-2. Si tu changes des fichiers de l’appli, augmente le nom du cache dans `sw.js` (`averse-v30` → `averse-v31`, etc.). Ajoute tout nouveau fichier nécessaire hors ligne dans la liste `ASSETS`.
+2. Si tu changes des fichiers de l’appli, augmente le nom du cache dans `sw.js` (`averse-v31` → `averse-v31`, etc.). Ajoute tout nouveau fichier nécessaire hors ligne dans la liste `ASSETS`.
 3. Ouvre une pull request vers `main`, titrée « AVERSE v31 » (ou le numéro suivant).
 4. C’est le propriétaire du dépôt qui fusionne. Ne pas fusionner à la place.
 5. Crée une Release GitHub **en brouillon** pour le même numéro, sans la publier tout de suite :
@@ -468,4 +492,4 @@ La recherche le trouve, et la page existe à `#/monoutil`. Les familles sont la 
 
 ## Signaler un problème
 
-Le lien **signaler / suggérer** (pied de page, carnet, ou la recherche « signaler ») ouvre un ticket GitHub prérempli (bug, idée ou demande) sur le dépôt [GabRealX/averse](https://github.com/GabRealX/averse). Rien ne part tant que tu ne valides pas sur GitHub (il faut un compte). Les infos techniques, si tu les joins, ne contiennent pas tes notes, tes jetons ni l’adresse complète de la page. La version indiquée est celle du cache du service worker (par exemple `v30 (cache averse-v30)`).
+Le lien **signaler / suggérer** (pied de page, carnet, ou la recherche « signaler ») ouvre un ticket GitHub prérempli (bug, idée ou demande) sur le dépôt [GabRealX/averse](https://github.com/GabRealX/averse). Rien ne part tant que tu ne valides pas sur GitHub (il faut un compte). Les infos techniques, si tu les joins, ne contiennent pas tes notes, tes jetons ni l’adresse complète de la page. La version indiquée est celle du cache du service worker (par exemple `v31 (cache averse-v31)`).

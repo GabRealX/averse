@@ -281,8 +281,9 @@ body{overflow:hidden}
 .cw-steps{display:flex;gap:4px;margin:0 0 14px;flex-wrap:wrap}
 .cw-steps span{flex:1;min-width:90px;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;border-top:2px solid var(--line-2);padding-top:5px;color:var(--fg-faint)}
 .cw-steps span.on{border-color:var(--fg);color:var(--fg)}.cw-steps span.done{border-color:var(--ok);color:var(--ok)}
-.cw-code{font:500 1.05rem/1.7 var(--mono);color:var(--fg);letter-spacing:.08em;border:1px dashed var(--fg-soft);padding:12px;text-align:center;word-break:break-all;user-select:all;margin:8px 0 12px}
+.cw-code{font:500 1.05rem/1.7 var(--mono);color:var(--fg);letter-spacing:.06em;border:1px dashed var(--fg-soft);padding:12px;text-align:center;word-break:normal;overflow-wrap:break-word;user-select:all;margin:8px 0 12px}
 .cw-code.small{font-size:.74rem;letter-spacing:.03em}
+.cw-in{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line-2);color:var(--fg);font:inherit;font-size:.85rem;padding:9px 10px;margin:0 0 8px}
 .cw-chk{display:flex;gap:8px;align-items:center;margin:8px 0;cursor:pointer}
 .cw-chk input{width:auto;accent-color:var(--fg)}
 .cw-chk.cw-need{color:var(--bad)}

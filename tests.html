@@ -2317,6 +2317,18 @@ T('Import Markdown (v30) : 500 fichiers restent rapides',async()=>{const S=snap(
     return 'scan '+sc.toFixed(0)+' ms, import '+ap.toFixed(0)+' ms';
   }finally{if(F)F.remove();restoreLS(S);}});
 
+
+T('Synchro (v31) : le bouton ouvre le nouveau panneau ; l\'ancienne UI Gist reste via cloudSync.open()',async()=>{
+  await frame('notes.html',()=>W.averseSync&&W.cloudSync);
+  W.averseSync.open();
+  await until(()=>{const h=W.document.querySelector('.cw h2');return h&&/Synchro entre appareils/.test(h.textContent);});
+  W.averseSync.close();
+  W.cloudSync.open();
+  await until(()=>W.document.querySelector('.cw[data-view="intro"]')||(W.cloudDebug&&W.cloudDebug.view()==='intro'));
+  if(W.cloudDebug)W.cloudDebug.close();
+  F.remove();
+});
+
 (async()=>{
   let ok=0,skip=0,run=0;const box=$('res');
   const only=new URLSearchParams(location.search).get('only');      // tests.html?only=Graphe : ne lance que les tests dont le nom contient ce mot

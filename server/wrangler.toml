@@ -1,0 +1,19 @@
+# Worker AVERSE — configuration locale.
+# NE PAS lancer `wrangler deploy` sans l'accord explicite du propriétaire.
+name = "averse-sync"
+main = "src/index.js"
+compatibility_date = "2026-03-10"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "averse-sync"
+database_id = "local-dev-not-deployed"
+migrations_dir = "migrations"
+
+[vars]
+ALLOWED_ORIGINS = "https://gabrealx.github.io,http://localhost,http://127.0.0.1"
+QUOTA_BYTES = "209715200"
+
+# Secrets (INVITE_SECRET, SESSION_SECRET) : fichier .dev.vars en local,
+# `wrangler secret put` uniquement le jour du déploiement.

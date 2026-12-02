@@ -517,7 +517,8 @@ function expBlock(){
 }
 
 /* ---------- démarrage ---------- */
-{const b=$('cloudBtn');if(b)b.addEventListener('click',openPanel);
+{/* v31 : le bouton Synchro ouvre averseSync ; l'ancienne UI Gist s'ouvre via cloudSync.open() ou [data-gist-sync] */
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-gist-sync]');if(b){e.preventDefault();openPanel();}});
   const st=$('cloudState');if(st){st.addEventListener('click',()=>{if(M.authFail)openToken();});
     st.addEventListener('keydown',e=>{if(M.authFail&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openToken();}});}
   document.addEventListener('click',e=>{const b=e.target.closest('[data-cloud-token]');if(!b)return;e.preventDefault();openToken();});
