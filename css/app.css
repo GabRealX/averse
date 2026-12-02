@@ -92,3 +92,19 @@ body.in-tool footer{display:none}
 body.in-tool .home-head{display:none}
 footer .footer-links{margin-bottom:14px}
 
+
+/* ===================== v32 : accueil plus direct ===================== */
+.home-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.home-new{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;
+  background:var(--pop,var(--fg));color:var(--on-pop,var(--bg));border:1px solid var(--pop,var(--fg));text-decoration:none;
+  font-size:.78rem;letter-spacing:.06em;font-weight:500}
+.home-new:hover{opacity:.9}
+.home-notes{margin-bottom:22px;padding:0}
+.nr-head{font-size:.64rem;font-weight:400;letter-spacing:.2em;text-transform:uppercase;color:var(--fg-faint);margin:0 0 10px;font-family:inherit}
+:root[data-doux] .nr-head{font-size:.78rem}
+.nr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.nr-item{display:block;min-height:44px;padding:12px 14px;border:1px solid var(--line-2);background:var(--panel);text-decoration:none;color:var(--fg-soft)}
+.nr-item:hover,.nr-item:focus-visible{border-color:var(--fg-soft);color:var(--fg)}
+.nr-item b{display:block;color:var(--fg);font-weight:500;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nr-item small{display:block;margin-top:3px;font-size:.7rem;color:var(--fg-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.footer-copyright .foot-set{display:inline-flex;align-items:center;min-height:44px;font-size:.78rem;color:var(--fg-soft);letter-spacing:.04em}

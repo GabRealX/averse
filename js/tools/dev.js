@@ -61,8 +61,10 @@ register({
       '<label class="check" style="padding-bottom:10px"><input type="checkbox" id="j_sort"> Trier les clés</label></div></div>'+
       '<div class="info" id="j_st"></div>'+
       '<div class="field" style="margin-top:12px"><label>Résultat</label><textarea id="j_out" readonly style="min-height:170px" spellcheck="false"></textarea></div>'+
-      '<div class="btn-row"><button class="btn primary" id="j_cp">Copier</button><button class="btn ghost" id="j_use">Remplacer l\'entrée</button>'+
-      (window.AI?'<button class="btn ghost" id="j_ai" title="Envoie ce JSON au fournisseur d\'IA choisi (après confirmation)">* Expliquer (IA)</button>':'')+'</div>';
+      '<div class="btn-row"><button class="btn primary" id="j_cp">Copier</button>'+   /* v32 : une action principale, le reste dans « ⋯ » */
+      '<details class="btn-more"><summary class="btn ghost" aria-label="Plus d\'actions" title="Remplacer l\'entrée, expliquer (IA)">⋯</summary><div class="btn-pop">'+
+      '<button class="btn ghost" id="j_use">Remplacer l\'entrée</button>'+
+      (window.AI?'<button class="btn ghost" id="j_ai" title="Envoie ce JSON au fournisseur d\'IA choisi (après confirmation)">* Expliquer (IA)</button>':'')+'</div></details></div>';
     function render(){
       const t=$('j_in').value,st=$('j_st');
       $('j_in').classList.remove('bad');

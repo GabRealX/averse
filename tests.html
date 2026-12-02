@@ -899,7 +899,10 @@ T('Accent : appliquée via les variables CSS (--fg, --acc-rgb), theme-color, mé
     const tc=document.querySelector('meta[name=theme-color]');if(tc&&tc.content==='#06060a')throw new Error('theme-color inchangé');
     let ev=null;const f=e=>ev=e.detail;document.addEventListener('averse-accent',f);ACCENT.set('#FF9494');document.removeEventListener('averse-accent',f);
     if(!ev||ev.hex!=='#ff9494'||ev.rgb.join()!=='255,148,148')throw new Error('événement');
-    ACCENT.set(ACCENT.DEF);if(localStorage.getItem('averse-accent')!==null||r.style.getPropertyValue('--fg'))throw new Error('blanc : clé ou style restant');
+    ACCENT.set(ACCENT.DEF);if(localStorage.getItem('averse-accent')!==null||r.dataset.accOwn)throw new Error('blanc : clé restante');
+    /* v32 : sans couleur choisie, Nuit chaude / Papier encre prennent leur teinte ; Classique n'a aucun style en ligne (comme avant) */
+    if(THEME.def().doux){if(r.dataset.accent!==ACCENT.effective(THEME.def().base))throw new Error('teinte du style : '+r.dataset.accent);}
+    else if(r.style.getPropertyValue('--fg'))throw new Error('blanc : style restant');
   }finally{restoreLS(S);ACCENT.apply(ACCENT.get());}});
 T('Accent : dans la Sauvegarde (export, import, valeur piégée refusée)',async()=>{const S=snap();
   try{
@@ -1023,10 +1026,11 @@ T('Carnet (v16) : mode lecture — éditeur masqué, aperçu ~70ch, mémorisé g
 T('Stockage : panneau depuis le pied de page, tailles, vider un cache lourd ne touche pas aux notes',async()=>{const S=snap();
   try{
     sNotes([{id:'st_a',title:'À garder',body:'cette note doit rester'}]);
-    await frame('index.html#/',()=>W.STORE&&W.document.querySelector('[data-storage-btn]'));
+    await frame('index.html#/',()=>W.STORE&&W.SETTINGS&&W.document.querySelector('footer [data-settings-btn]'));
+    W.document.querySelector('footer [data-settings-btn]').click();   // v32 : Stockage est dans Réglages
     const before=JSON.stringify(W.localStorage.getItem('noxe-notes'));
     const dbs0=W.indexedDB.databases?((await W.indexedDB.databases()).map(d=>d.name||'').sort()):null;
-    W.document.querySelector('[data-storage-btn]').click();
+    W.document.querySelector('#setDlg [data-storage-btn]').click();if(W.document.getElementById('setDlg'))throw new Error('Réglages pas refermés');
     const dlg=W.document.getElementById('storeDlg');if(!dlg)throw new Error('panneau');
     await until(()=>!/Mesure en cours/.test(dlg.textContent),8000);
     has(dlg.textContent,'Notes','Caches','Bibliothèques','OCR','Modèle IA','persistant');
@@ -1202,7 +1206,7 @@ T('Carnet : Ctrl+K -> recherche globale de l\'accueil ; le graphe suit la couleu
   try{
     await frame('notes.html',()=>W.notesDebug&&W.ACCENT);
     W.ACCENT.set('#f5b26b');if(W.notesDebug.acc!=='#f5b26b')throw new Error('graphe : '+W.notesDebug.acc);
-    W.ACCENT.set(W.ACCENT.DEF);if(W.notesDebug.acc!==W.ACCENT.DEF)throw new Error('retour blanc');
+    W.ACCENT.set(W.ACCENT.DEF);if(W.notesDebug.acc!==W.ACCENT.effective(W.ACCENT.DEF))throw new Error('retour couleur d\'origine : '+W.notesDebug.acc);
     wkey(W.document.body,'k',{ctrlKey:true});await until(()=>{try{return/index\.html#\/$/.test(F.contentWindow.location.href)&&F.contentWindow.document.getElementById('q');}catch(e){return false;}},5000);
   }finally{if(F)F.remove();restoreLS(S);ACCENT.apply(ACCENT.get());}});
 
@@ -1238,10 +1242,11 @@ T('Signaler : message énorme -> adresse < 6000 car., raccourcie proprement (emo
     for(const bad of ['SECRETNOTE','SECRETTITRE','ghp_','token','#/','password'])if(b.includes(bad)||tl.includes(bad))throw new Error('fuite : '+bad);
     W.location.hash='#/json?x=1';if(W.FEEDBACK.tech().some(x=>/[#?]/.test(x[1])&&x[0]==='Page'))throw new Error('page avec # ou ?');
   }finally{if(F)F.remove();restoreLS(S);}});
-T('Signaler : fenêtre depuis le pied de page, la recherche (« signaler ») et le clic droit ; e-mail caché si SITE.feedbackEmail vide',async()=>{
-  await frame('index.html#/',()=>W.FEEDBACK&&W.document.querySelector('#footer [data-feedback-btn], footer [data-feedback-btn]'));
+T('Signaler : fenêtre depuis Réglages (pied de page), la recherche (« signaler ») et le clic droit ; e-mail caché si SITE.feedbackEmail vide',async()=>{
+  await frame('index.html#/',()=>W.FEEDBACK&&W.SETTINGS&&W.document.querySelector('footer [data-settings-btn]'));
   const d=W.document,got=[];W.FEEDBACK.opener=u=>{got.push(u);return null;};     // ne JAMAIS ouvrir GitHub pour de vrai
-  d.querySelector('[data-feedback-btn]').click();await until(()=>d.getElementById('fbDlg'));
+  const viaSet=()=>{d.querySelector('footer [data-settings-btn]').click();d.querySelector('#setDlg [data-feedback-btn]').click();};   // v32 : 2 clics
+  viaSet();await until(()=>d.getElementById('fbDlg'));
   if(d.getElementById('fbMail'))throw new Error('bouton e-mail visible alors que feedbackEmail est vide');
   if(d.querySelectorAll('#fbDlg input[name=fbType]').length!==3||!d.getElementById('fbTech').checked)throw new Error('formulaire');
   const f=d.querySelector('#fbDlg form');f.requestSubmit();await sleep(50);if(got.length)throw new Error('envoyé sans titre');
@@ -1263,36 +1268,41 @@ T('Signaler : fenêtre depuis le pied de page, la recherche (« signaler ») et 
   last.click();await until(()=>d.getElementById('fbDlg'));W.FEEDBACK.close();
   /* e-mail de secours configuré */
   const SI=W.eval('SITE');SI.feedbackEmail='moi@exemple.fr';
-  try{d.querySelector('[data-feedback-btn]').click();await until(()=>d.getElementById('fbMail'));
+  try{viaSet();await until(()=>d.getElementById('fbMail'));
     const m=W.FEEDBACK.mailto({type:'bug',title:'T & U',message:'x',tech:true});if(!m.startsWith('mailto:moi@exemple.fr?subject=AVERSE%20%5BBug%5D%20T%20%26%20U&body='))throw new Error(m.slice(0,90));
     SI.feedbackEmail='pas une adresse"<x>';if(W.FEEDBACK.mailto({type:'bug',title:'x'})!=='')throw new Error('adresse invalide acceptée');
   }finally{SI.feedbackEmail='';W.FEEDBACK.close();}
   if(got.length!==1)throw new Error('ouvertures : '+got.length);
   F.remove();});
-T('Signaler : aussi dans le carnet (bouton « signaler ») et sur l\'accueil',async()=>{
+T('Signaler : aussi dans le carnet (⋯ > Réglages) et sur l\'accueil',async()=>{
   for(const pg of ['notes.html','index.html']){
-    await frame(pg,()=>W.FEEDBACK&&W.document.querySelector('[data-feedback-btn]'));const got=[];W.FEEDBACK.opener=u=>{got.push(u);return null;};
-    W.document.querySelector('[data-feedback-btn]').click();await until(()=>W.document.getElementById('fbDlg'));
+    await frame(pg,()=>W.FEEDBACK&&W.SETTINGS&&W.document.querySelector('[data-settings-btn]'));const got=[];W.FEEDBACK.opener=u=>{got.push(u);return null;};
+    W.document.querySelector('[data-settings-btn]').click();W.document.querySelector('#setDlg [data-feedback-btn]').click();await until(()=>W.document.getElementById('fbDlg'));
     W.document.getElementById('fbTitle').value='Depuis '+pg;W.document.querySelector('#fbDlg form').requestSubmit();await until(()=>got.length);
     has(new URL(got[0]).searchParams.get('body'),'Page** : '+pg);F.remove();}
 });
 
 /* ---- v7 : thèmes complets, easter eggs, indicateur Glyph, IA (fournisseur et worker SIMULÉS : aucun vrai appel) ---- */
-T('Thèmes : 5 thèmes, data-theme sur <html>, mémorisé, événement, couleurs + theme-color ; Défaut = rien de stocké',async()=>{const S=snap();
-  try{const r=document.documentElement;if(THEME.ids().join()!=='defaut,neon,papier,terminal,orage')throw new Error(THEME.ids().join());
+T('Thèmes (v32) : 6 thèmes dont 3 styles, data-theme sur <html>, mémorisé, événement, couleurs ; Nuit chaude (défaut) = rien de stocké ; anciens noms',async()=>{const S=snap();
+  try{const r=document.documentElement;if(THEME.ids().join()!=='chaude,encre,classique,neon,terminal,orage')throw new Error(THEME.ids().join());
+    if(THEME.main().join()!=='chaude,encre,classique'||THEME.DEF!=='chaude')throw new Error('styles : '+THEME.main().join());
     const seen=new Set();let ev=null;const f=e=>ev=e.detail;document.addEventListener('averse-theme',f);
     for(const id of THEME.ids()){THEME.set(id);
       if(r.dataset.theme!==id)throw new Error('data-theme='+r.dataset.theme+' pour '+id);
-      if(id==='defaut'?localStorage.getItem('averse-theme')!==null:localStorage.getItem('averse-theme')!==id)throw new Error('mémorisation '+id);
+      if(id===THEME.DEF?localStorage.getItem('averse-theme')!==null:localStorage.getItem('averse-theme')!==id)throw new Error('mémorisation '+id);
       if(!ev||ev.theme!==id)throw new Error('événement '+id);
       const cs=getComputedStyle(document.body),k=cs.backgroundColor+'|'+cs.color;
       if(seen.has(k))throw new Error('même rendu que un autre thème : '+id);seen.add(k);}
     document.removeEventListener('averse-theme',f);
-    THEME.set('papier');const cs=getComputedStyle(document.body);
-    if(cs.backgroundColor!=='rgb(244, 238, 223)'||!/serif/i.test(cs.fontFamily)||/JetBrains/.test(cs.fontFamily))throw new Error('Papier : '+cs.backgroundColor+' '+cs.fontFamily);
+    THEME.set('encre');let cs=getComputedStyle(document.body);
+    if(cs.backgroundColor!=='rgb(246, 240, 228)'||/JetBrains/.test(cs.fontFamily)||r.dataset.doux!=='1')throw new Error('Papier encre : '+cs.backgroundColor+' '+cs.fontFamily);
+    THEME.set('chaude');cs=getComputedStyle(document.body);if(!/23, 19, 16/.test(cs.backgroundColor)||/JetBrains/.test(cs.fontFamily)||r.dataset.doux!=='1')throw new Error('Nuit chaude : '+cs.backgroundColor+' '+cs.fontFamily);
+    THEME.set('classique');cs=getComputedStyle(document.body);if(cs.backgroundColor!=='rgb(6, 6, 10)'||!/JetBrains/.test(cs.fontFamily)||r.dataset.doux)throw new Error('Classique a changé : '+cs.backgroundColor+' '+cs.fontFamily);
+    /* anciens noms (réglages et sauvegardes d'avant v32) */
+    THEME.set('papier');if(r.dataset.theme!=='encre'||localStorage.getItem('averse-theme')!=='encre')throw new Error('papier -> encre');
     THEME.set('terminal');if(!/monospace/.test(getComputedStyle(document.body).fontFamily))throw new Error('Terminal pas monospace');
     THEME.set('n importe quoi');if(r.dataset.theme!=='terminal'||localStorage.getItem('averse-theme')!=='terminal')throw new Error('thème inconnu accepté');
-    THEME.set('defaut');if(localStorage.getItem('averse-theme')!==null)throw new Error('Défaut stocké');
+    THEME.set('defaut');if(r.dataset.theme!=='chaude'||localStorage.getItem('averse-theme')!==null)throw new Error('defaut -> Nuit chaude, rien de stocké');
   }finally{restoreLS(S);THEME.apply(THEME.get());ACCENT.apply(ACCENT.get());}});
 T('Thèmes : texte lisible (≥ 4,5:1, texte secondaire compris) dans chaque thème × chaque couleur, + noir/blanc/gris',async()=>{const S=snap();
   try{const out=[],cols=ACCENT.PRESETS.map(p=>p[1]).concat(['#000000','#ffffff','#808080','#ffff00','#0000ff']);let min=99;
@@ -1312,18 +1322,23 @@ T('Thèmes : Sauvegarde (export, import, valeur piégée refusée) + fenêtre «
     if(THEME.get()!=='terminal'||document.documentElement.dataset.theme!=='terminal'||ACCENT.get()!=='#8fdca6')throw new Error('pas réimporté');
     const bad=BACKUP.validate(Object.assign({},data,{settings:{theme:'<img src=x>'}}));if(bad.clean.settings.theme||!bad.rejected)throw new Error('valeur piégée acceptée');
     THEME.set('defaut');ACCENT.set(ACCENT.DEF);
-    ACCENT.picker();const d=$('accentDlg');if(!d||d.querySelectorAll('[data-th]').length!==5)throw new Error('pas de choix de thème');
-    d.querySelector('[data-th="papier"]').click();if(document.documentElement.dataset.theme!=='papier')throw new Error('aperçu');
-    if(d.querySelector('[data-th="papier"]').getAttribute('aria-checked')!=='true')throw new Error('aria-checked');
-    d.querySelector('[data-x]').click();if(THEME.get()!=='defaut'||document.documentElement.dataset.theme!=='defaut')throw new Error('Annuler');
+    /* v32 : vieille sauvegarde avec « papier » -> Papier encre */
+    BACKUP.apply(BACKUP.validate(Object.assign({},data,{settings:{theme:'papier'}})).clean);if(THEME.get()!=='encre')throw new Error('sauvegarde « papier » : '+THEME.get());
+    THEME.set('defaut');ACCENT.set(ACCENT.DEF);
+    ACCENT.picker();const d=$('accentDlg');if(!d||d.querySelectorAll('[data-th]').length!==6)throw new Error('pas de choix de thème');
+    if(d.querySelectorAll('[aria-label="Style"] [data-th]').length!==3)throw new Error('groupe Style');
+    d.querySelector('[data-th="encre"]').click();if(document.documentElement.dataset.theme!=='encre')throw new Error('aperçu');
+    if(d.querySelector('[data-th="encre"]').getAttribute('aria-checked')!=='true')throw new Error('aria-checked');
+    d.querySelector('[data-x]').click();if(THEME.get()!=='chaude'||document.documentElement.dataset.theme!=='chaude')throw new Error('Annuler');
   }finally{const d=$('accentDlg');if(d)d.remove();restoreLS(S);THEME.apply(THEME.get());ACCENT.apply(ACCENT.get());}});
-T('Thèmes : vraies pages (accueil, carnet, graphe) en Papier et Terminal ; thème suivi d\'un onglet à l\'autre',async()=>{const S=snap();
+T('Thèmes : vraies pages (accueil, carnet, graphe) en Papier encre (ancien réglage « papier » migré) et Terminal ; thème suivi d\'un onglet à l\'autre',async()=>{const S=snap();
   try{localStorage.setItem('averse-theme','papier');
-    await frame('index.html#/',()=>W.THEME&&W.document.getElementById('q'));const d=W.document;
-    if(d.documentElement.dataset.theme!=='papier')throw new Error('accueil : data-theme');
+    await frame('index.html#/',()=>W.THEME&&W.SETTINGS&&W.document.getElementById('q'));const d=W.document;
+    if(d.documentElement.dataset.theme!=='encre')throw new Error('accueil : data-theme '+d.documentElement.dataset.theme);
+    if(W.localStorage.getItem('averse-theme')!=='encre')throw new Error('réglage pas migré : '+W.localStorage.getItem('averse-theme'));
     const hb=W.getComputedStyle(d.querySelector('.topbar,header,nav')||d.body).backgroundColor;
-    if(!/244, 238, 223/.test(W.getComputedStyle(d.body).backgroundColor))throw new Error('fond accueil');
-    has(d.querySelector('[data-theme-label]').textContent,'papier');
+    if(!/246, 240, 228/.test(W.getComputedStyle(d.body).backgroundColor))throw new Error('fond accueil');
+    W.SETTINGS.open();if(d.querySelector('#setDlg [data-set-th="encre"]').getAttribute('aria-checked')!=='true')throw new Error('Réglages : style coché');W.SETTINGS.close();
     const tc=d.querySelector('meta[name=theme-color]').content;if(parseInt(tc.slice(1,3),16)<0xb0)throw new Error('theme-color pas clair en Papier : '+tc);
     if(W.rainOn())throw new Error('pluie active en Papier sans réglage');
     F.remove();
@@ -2360,6 +2375,113 @@ T('Synchro (v31) : notes d\'exemple non modifiées retirées sans marqueur ; cod
   }
   F.remove();
 }finally{restoreLS(S);}});
+
+/* visible ET pas dans un <details> fermé (getClientRects ne suffit pas pour le contenu d'un details fermé) */
+const shown=el=>!!el&&visible(el)&&!el.closest('details:not([open]) > :not(summary)');
+/* ---------- v32 : styles doux, Réglages unique, moins de clics, moins de boutons à l'écran ---------- */
+T('Styles (v32) : Nuit chaude / Papier encre arrondis (squircle si le navigateur sait), Classique garde ses coins carrés',async()=>{const S=snap();
+  try{const out=[];
+    for(const id of ['chaude','encre','classique']){localStorage.setItem('averse-theme',id);if(id==='chaude')localStorage.removeItem('averse-theme');
+      await frame('index.html#/',()=>W.THEME&&W.document.getElementById('homeNew'));const d=W.document,cs=W.getComputedStyle(d.getElementById('homeNew'));
+      const rad=parseFloat(cs.borderTopLeftRadius)||0,tt=W.getComputedStyle(d.querySelector('.nav-links')).textTransform;
+      if(d.documentElement.dataset.theme!==id)throw new Error('data-theme '+id);
+      if(id==='classique'){if(rad!==0||d.documentElement.dataset.doux||tt!=='uppercase')throw new Error('Classique a changé : rayon '+rad+' / '+tt);}
+      else{if(rad<8||tt!=='none')throw new Error(id+' : rayon '+rad+' / '+tt);
+        if(W.CSS.supports('corner-shape','squircle')){const sh=cs.getPropertyValue('corner-top-left-shape')||cs.getPropertyValue('corner-shape');if(!/squircle|superellipse\(2\)/.test(sh))throw new Error(id+' : corner-shape '+sh);}
+        if(!/JetBrains/.test(W.getComputedStyle(d.querySelector('#q')).fontFamily)&&!W.getComputedStyle(d.body).fontFamily)throw new Error('police');}
+      out.push(id+' '+rad+'px');F.remove();}
+    return out.join(' · ')+(CSS.supports('corner-shape','squircle')?' · squircle actif':' · repli border-radius (pas de corner-shape ici)');
+  }finally{if(F)F.remove();restoreLS(S);THEME.apply(THEME.get());}});
+T('Réglages (v32) : une seule entrée dans le pied de page ; style en 1 clic ; synchro, sauvegarde, stockage, raccourcis, IA, signaler ; Échap ferme',async()=>{const S=snap();
+  try{localStorage.removeItem('averse-theme');
+    await frame('index.html#/',()=>W.SETTINGS&&W.document.querySelector('footer [data-settings-btn]'));const d=W.document;
+    const extra=[...d.querySelectorAll('footer a,footer button')].filter(a=>!a.closest('#footerLinks'));
+    if(extra.length!==1||!extra[0].matches('[data-settings-btn]'))throw new Error('pied de page : '+extra.map(a=>a.textContent.trim()).join(' | '));
+    if(!d.querySelectorAll('#footerLinks a').length)throw new Error('liens réseaux disparus');
+    if(!/^AVERSE$/.test(d.querySelector('.home-head h1').textContent))throw new Error('grand titre');
+    extra[0].click();const g=d.getElementById('setDlg');if(!g)throw new Error('pas ouvert');
+    if([...g.querySelectorAll('[data-set-th]')].map(b=>b.dataset.setTh).join()!=='chaude,encre,classique')throw new Error('styles');
+    if(g.querySelector('[data-set-th="chaude"]').getAttribute('aria-checked')!=='true')throw new Error('défaut pas coché');
+    for(const sel of ['[data-set-sync]','[data-set-backup]','[data-storage-btn]','[data-keys-help]','[data-ai-settings]','[data-feedback-btn]','[data-accent-btn]'])if(!g.querySelector(sel))throw new Error('manque '+sel);
+    g.querySelector('[data-set-th="classique"]').click();
+    if(d.documentElement.dataset.theme!=='classique'||W.localStorage.getItem('averse-theme')!=='classique')throw new Error('style pas appliqué / mémorisé');
+    if(g.querySelector('[data-set-th="classique"]').getAttribute('aria-checked')!=='true'||!d.getElementById('setDlg'))throw new Error('coche / fenêtre fermée trop tôt');
+    g.querySelector('[data-set-th="chaude"]').click();if(W.localStorage.getItem('averse-theme')!==null)throw new Error('défaut stocké');
+    wkey(d.body,'Escape');if(d.getElementById('setDlg'))throw new Error('Échap');
+    W.SETTINGS.open();d.querySelector('#setDlg [data-accent-btn]').click();if(d.getElementById('setDlg')||!d.getElementById('accentDlg'))throw new Error('Couleur et autres thèmes');
+    d.querySelector('#accentDlg [data-x]').click();
+    W.SETTINGS.open();d.querySelector('#setDlg [data-set-backup]').click();await until(()=>W.location.hash==='#/sauvegarde');
+  }finally{if(F)F.remove();restoreLS(S);}});
+T('Réglages (v32) : dans le carnet, ⋯ > Réglages (Stockage / Apparence / Signaler n\'encombrent plus le menu) ; Synchro ouvre le panneau',async()=>{const S=snap();
+  try{await frame('notes.html',()=>W.SETTINGS&&W.averseSync&&W.document.querySelector('#moreMenu [data-settings-btn]'));const d=W.document;
+    for(const sel of ['[data-storage-btn]','[data-accent-btn]','[data-theme-btn]','[data-feedback-btn]'])if(d.querySelector('#moreMenu '+sel))throw new Error('encore dans ⋯ : '+sel);
+    d.querySelector('#moreMenu [data-settings-btn]').click();if(!d.getElementById('setDlg'))throw new Error('pas ouvert');
+    d.querySelector('#setDlg [data-set-sync]').click();
+    await until(()=>{const h=d.querySelector('.cw h2');return h&&/Synchro entre appareils/.test(h.textContent);});W.averseSync.close();
+  }finally{if(F)F.remove();restoreLS(S);}});
+T('Accueil (v32) : « + Nouvelle note » en 1 clic (notes.html?new=1), Synchro dans la barre du haut, notes récentes (sans les exemples)',async()=>{const S=snap();
+  try{sNotes([{id:'nr_seed',title:'Bienvenue',tags:['méta'],body:'exemple',updated:5},{id:'nr_a',title:'Vieille note',body:'aaa',updated:10},{id:'nr_b',title:'Note <b>fraîche</b>',body:'# Titre\n**gras** texte',updated:20}]);
+    await frame('index.html#/',()=>W.document.getElementById('homeNew')&&W.document.getElementById('homeBlocks'));const d=W.document;
+    const hn=d.getElementById('homeNew');if(!visible(hn)||!/notes\.html\?new=1$/.test(hn.getAttribute('href')))throw new Error('bouton nouvelle note');
+    const sy=d.querySelector('.nav-links a[href="notes.html?sync=1"]');if(!sy||!visible(sy))throw new Error('Synchro dans la barre');
+    const it=[...d.querySelectorAll('.home-notes .nr-item')];
+    if(it.map(a=>a.querySelector('b').textContent).join('|')!=='Note <b>fraîche</b>|Vieille note')throw new Error('récentes : '+it.map(a=>a.textContent).join('|'));
+    if(it[0].querySelector('b').children.length)throw new Error('titre non échappé');
+    if(it[0].getAttribute('href')!=='notes.html#nr_b')throw new Error('lien : '+it[0].getAttribute('href'));
+    F.remove();
+    await frame('notes.html?new=1',()=>W.notesApi&&Object.keys(W.notesApi.all()).length===4);
+    if(/new=1/.test(W.location.search))throw new Error('?new=1 resté dans l\'adresse');
+    if(W.document.activeElement!==W.document.getElementById('titleIn'))throw new Error('titre pas prêt à taper');
+    F.remove();sNotes([{id:'nr_seed',title:'Bienvenue',tags:['méta'],body:'exemple'}]);
+    await frame('index.html#/',()=>W.document.getElementById('homeBlocks'));if(W.document.querySelector('.home-notes'))throw new Error('bloc affiché avec seulement les exemples');
+  }finally{if(F)F.remove();restoreLS(S);}});
+T('Carnet (v32) : « + Nouvelle note » + petit menu ▾ (modèles, Photo -> note) ; sur téléphone la liste se referme après création',async()=>{const S=snap();
+  try{sNotes([{id:'nn_a',title:'A',body:'a'}]);
+    await frame('notes.html',()=>W.notesApi&&W.newMenu&&W.document.querySelector('#newMenu [data-new-tpl]'));const d=W.document,n0=Object.keys(W.notesApi.all()).length;
+    if(W.getComputedStyle(d.getElementById('tplSel')).display!=='none')throw new Error('liste déroulante encore visible');
+    if(visible(d.getElementById('newMenu')))throw new Error('menu ouvert au départ');
+    d.getElementById('newMoreBtn').click();if(!visible(d.getElementById('newMenu'))||d.getElementById('newMoreBtn').getAttribute('aria-expanded')!=='true')throw new Error('menu pas ouvert');
+    if(!d.querySelector('#newMenu #photoBtn'))throw new Error('Photo -> note pas dans le menu');
+    const tb=[...d.querySelectorAll('#newMenu [data-new-tpl]')].find(b=>b.dataset.newTpl&&!/^(u:|__)/.test(b.dataset.newTpl));if(!tb)throw new Error('pas de modèle AVERSE');
+    tb.click();await until(()=>Object.keys(W.notesApi.all()).length===n0+1);
+    if(!d.getElementById('bodyIn').value.trim())throw new Error('modèle pas appliqué');
+    if(visible(d.getElementById('newMenu')))throw new Error('menu pas refermé');
+    F.style.width='390px';await sleep(150);
+    d.getElementById('side').classList.add('open');d.getElementById('newBtn').click();
+    await until(()=>Object.keys(W.notesApi.all()).length===n0+2);if(d.getElementById('side').classList.contains('open'))throw new Error('liste encore ouverte sur téléphone');
+  }finally{if(F)F.remove();restoreLS(S);}});
+T('Carnet (v32) : Pièces jointes — « + Joindre » visible, Dessin / Circuit dans « ⋯ » ; actions de la note dans « ⋯ » aussi sur ordinateur',async()=>{const S=snap();
+  try{sNotes([{id:'pj_a',title:'PJ',body:'x'}]);
+    await frame('notes.html#pj_a',()=>W.notesAtt&&W.document.getElementById('drawAdd'));const d=W.document;
+    const more=d.getElementById('drawAdd').closest('details.att-more');if(!more||!d.getElementById('circAdd').closest('details.att-more'))throw new Error('Dessin / Circuit pas dans ⋯');
+    if(more.open||shown(d.getElementById('drawAdd')))throw new Error('menu ouvert au départ');
+    const add=[...d.querySelectorAll('.att-acts button,.att-acts label')].find(b=>/Joindre/.test(b.textContent));if(!add||!visible(add))throw new Error('+ Joindre');
+    if(shown(d.getElementById('delBtn')))throw new Error('Supprimer visible sans ouvrir ⋯');
+    d.getElementById('edMoreBtn').click();await sleep(30);if(!shown(d.getElementById('delBtn')))throw new Error('⋯ de la note ne s\'ouvre pas');
+  }finally{if(F)F.remove();restoreLS(S);}});
+T('Outils (v32) : JSON — Copier visible, Remplacer / IA dans « ⋯ » ; « -> Carnet » dans le menu Envoyer vers…',async()=>{const S=snap();
+  try{await frame('index.html#/json',()=>W.document.getElementById('j_in')&&W.document.getElementById('toSend'));const d=W.document;
+    if(!visible(d.getElementById('j_cp')))throw new Error('Copier');
+    if(!d.getElementById('j_use').closest('details.btn-more')||shown(d.getElementById('j_use')))throw new Error('Remplacer visible');
+    const det=d.getElementById('j_use').closest('details');det.open=true;if(!shown(d.getElementById('j_use')))throw new Error('⋯ ne montre rien');
+    d.getElementById('j_in').value='{"b":1}';d.getElementById('j_in').dispatchEvent(new W.Event('input',{bubbles:true}));await sleep(50);
+    d.getElementById('j_use').click();if(det.open)throw new Error('⋯ pas refermé');
+    if(visible(d.getElementById('toNote')))throw new Error('-> Carnet encore en bouton');
+    d.getElementById('toSend').click();await until(()=>d.querySelector('[data-send-note]'));
+    if(!/Carnet/.test(d.querySelector('[data-send-note]').textContent))throw new Error('libellé');
+  }finally{if(F)F.remove();restoreLS(S);}});
+T('Synchro (v32) : notes.html?sync=1 ouvre directement le panneau (lien Synchro de l\'accueil) et nettoie l\'adresse',async()=>{const S=snap();
+  try{await frame('notes.html?sync=1',()=>{const h=W.document&&W.document.querySelector('.cw h2');return h&&/Synchro entre appareils/.test(h.textContent);});
+    if(/sync=1/.test(W.location.search))throw new Error('?sync=1 resté');W.averseSync.close();
+  }finally{if(F)F.remove();restoreLS(S);}});
+T('Carnet (v32) : le rappel de sauvegarde ignore les 3 notes d\'exemple',async()=>{const S=snap();
+  try{localStorage.removeItem('noxe-notes');localStorage.removeItem('averse-last-backup');localStorage.removeItem('averse-bak-snooze');
+    await frame('notes.html',()=>W.notesApi&&W.notesApi.isSeed&&W.document.getElementById('bakBar'));
+    if(Object.values(W.notesApi.all()).length!==3)throw new Error('exemples');
+    if(!W.document.getElementById('bakBar').hidden)throw new Error('rappel affiché avec seulement les exemples');F.remove();
+    sNotes([{id:'bk1',title:'Un',body:'1'},{id:'bk2',title:'Deux',body:'2'},{id:'bk3',title:'Trois',body:'3'}]);localStorage.removeItem('averse-last-backup');
+    await frame('notes.html',()=>W.document.getElementById('bakBar'));if(W.document.getElementById('bakBar').hidden)throw new Error('rappel absent avec 3 vraies notes');
+  }finally{if(F)F.remove();restoreLS(S);}});
 
 (async()=>{
   let ok=0,skip=0,run=0;const box=$('res');

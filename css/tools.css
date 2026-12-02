@@ -118,3 +118,13 @@ table.tbl td.dim{color:var(--fg-soft)}
 .resistor{display:flex;align-items:stretch;height:46px;margin:14px auto 4px;max-width:340px;border:1px solid var(--line-2);background:#26231f}
 .resistor i{flex:1;margin:0 6px;border-left:1px solid rgba(0,0,0,.4);border-right:1px solid rgba(0,0,0,.4)}
 .resistor i.gap{flex:.5;background:transparent;border:0}
+
+/* v32 : menu « ⋯ » des actions secondaires d'un outil (ex. JSON : Remplacer l'entrée, Expliquer) */
+.btn-more{position:relative}
+.btn-more>summary{list-style:none;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:38px;cursor:pointer}
+.btn-more>summary::-webkit-details-marker{display:none}
+.btn-pop{position:absolute;bottom:calc(100% + 6px);left:0;z-index:20;min-width:210px;display:flex;flex-direction:column;gap:4px;padding:6px;
+  background:var(--panel);border:1px solid var(--line-2);box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.btn-pop .btn{width:100%;text-align:left;min-height:44px}
+.send-menu .sm-note{font-weight:500}
+@media (max-width:799px){.btn-more>summary{min-height:44px}}

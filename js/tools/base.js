@@ -305,11 +305,13 @@ const NOXE={
       if(!m.isConnected)return;
       const list=r?NOXE.chainTargets(r):[];
       const what=!r?'':r.files?(r.files.length>1?r.files.length+' fichiers':r.files[0].name):'texte · '+r.text.length+' car.';
+      const note=$('toNote')?'<button type="button" role="menuitem" class="sm-note" data-send-note>Carnet (nouvelle note)</button>':'';   // v32 : « -> Carnet » est ici
       m.innerHTML=!r?'<div class="sm-title">Pas encore de résultat à envoyer.</div>':
-        '<div class="sm-title">Envoyer '+esc(what)+' vers :</div>'+(list.length?list.map(([k])=>{const t=NOXE.tools.find(x=>x.key===k);
+        '<div class="sm-title">Envoyer '+esc(what)+' vers :</div>'+note+(list.length?list.map(([k])=>{const t=NOXE.tools.find(x=>x.key===k);
           return'<button type="button" role="menuitem" data-send="'+k+'">'+esc(t.title)+'</button>';}).join(''):'<div class="sm-title">Aucun outil compatible.</div>');
-      const f=m.querySelector('[data-send]');if(f)f.focus();
-      m.onclick=e=>{const b=e.target.closest('[data-send]');if(b){m.remove();NOXE.sendTo(b.dataset.send,r);}};
+      const f=m.querySelector('[data-send]')||m.querySelector('[data-send-note]');if(f)f.focus();
+      m.onclick=e=>{if(e.target.closest('[data-send-note]')){m.remove();btn.setAttribute('aria-expanded','false');const tn=$('toNote');if(tn)tn.click();return;}
+        const b=e.target.closest('[data-send]');if(b){m.remove();NOXE.sendTo(b.dataset.send,r);}};
       m.onkeydown=e=>{
         const bs=[...m.querySelectorAll('[data-send]')],i=bs.indexOf(document.activeElement);
         if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(bs.length)bs[(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length].focus();}
@@ -350,7 +352,7 @@ const NOXE={
     modal.innerHTML='<div class="modal-top"><div class="modal-eyebrow"><a href="#/">recherche</a> / '+esc(cat)+'</div><div class="modal-actions">'+
       '<button class="modal-star'+(fav?' on':'')+'" id="toStar" aria-pressed="'+fav+'" title="Favori">'+(fav?'*':'+')+'</button>'+
       '<button class="modal-send" id="toSend" aria-haspopup="menu" aria-expanded="false" title="Envoyer le résultat vers un autre outil">-> Envoyer vers…</button>'+
-      '<button class="modal-note" id="toNote" title="Envoyer le résultat dans le carnet">-> Carnet</button>'+
+      '<button class="modal-note" id="toNote" title="Envoyer le résultat dans le carnet" hidden>-> Carnet</button>'+   /* v32 : dans le menu « Envoyer vers… » */
       '<button class="modal-close" aria-label="Retour à la recherche (Échap)" title="Retour à la recherche (Échap)">x</button></div></div>'+
       '<h2>'+esc(t.title)+'</h2>'+
       '<p class="modal-description">'+esc(t.desc)+'</p><div id="toolBody"></div>';
@@ -425,6 +427,8 @@ const NOXE={
     return true;
   }
   NOXE.open=openTool;
+  /* v32 : petits menus « ⋯ » des outils (<details class="btn-more">) : se referment après un choix */
+  document.addEventListener('click',e=>{const b=e.target.closest('.btn-pop button');if(b){const d=b.closest('details');if(d)d.open=false;}});
 
   if(view.classList.contains('overlay'))view.addEventListener('click',e=>{if(e.target===view)closeTool();});
   addEventListener('keydown',e=>{

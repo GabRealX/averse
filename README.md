@@ -11,6 +11,7 @@ Ouvre-la ici : [https://gabrealx.github.io/averse/](https://gabrealx.github.io/a
 - Formater du JSON, tester une regex, créer un QR code, calculer un réseau ou un circuit
 - Écrire des notes, les relier, y joindre des fichiers ou un dessin, les partager par un lien chiffré
 - Poser une question à une IA, si tu le souhaites, y compris à partir de tes notes
+- Choisir ton style dans **Réglages** : Nuit chaude (par défaut), Papier encre (clair) ou Classique (l’ancien look)
 
 ## L’installer sur ton téléphone ou ton ordinateur
 
