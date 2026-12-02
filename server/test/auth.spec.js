@@ -49,4 +49,13 @@ describe('inscription et connexion',()=>{
     expect(r.status).toBe(403);
     expect(r.headers.get('access-control-allow-origin')).toBeNull();
   });
+  it('un défi utilisé deux fois en même temps ne sert qu\'une fois',async()=>{
+    const auth=await genAuthenticator();
+    const code=await invite();
+    const b=await call('/auth/register/begin',{body:{invite:code}});
+    const att=await attestation(auth,b.json.options.challenge,ORIGIN,b.json.options.rp.id);
+    const body={challengeId:b.json.challengeId,...att,prf:false};
+    const [r1,r2]=await Promise.all([call('/auth/register/finish',{body}),call('/auth/register/finish',{body})]);
+    expect([r1.status,r2.status].filter(s=>s===200).length).toBe(1);
+  });
 });

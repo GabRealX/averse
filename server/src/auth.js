@@ -17,9 +17,9 @@ async function putChallenge(db, kind, payload, ttl){
 async function takeChallenge(db, id, kind){
   const row=await db.prepare('SELECT * FROM challenges WHERE id=?').bind(id).first();
   if(!row||row.kind!==kind||row.used||row.expires<now())return null;
-  await db.prepare('UPDATE challenges SET used=1 WHERE id=? AND used=0').bind(id).run();
-  const after=await db.prepare('SELECT used FROM challenges WHERE id=?').bind(id).first();
-  if(!after||!after.used)return null;
+  /* usage unique atomique : seule la requête qui fait passer used de 0 à 1 gagne (deux requêtes simultanées -> une seule) */
+  const res=await db.prepare('UPDATE challenges SET used=1 WHERE id=? AND used=0').bind(id).run();
+  if(!res.meta||res.meta.changes!==1)return null;
   let payload={};try{payload=JSON.parse(row.payload||'{}');}catch(e){}
   return payload;
 }
@@ -197,25 +197,6 @@ export async function recoverBegin(env, body){
   return json({challengeId:cid, enroll, wrap:wrapText(row.blob)});
 }
 
-export async function recoverFinish(env, body, origin){
-  const payload=await takeChallenge(env.DB, body&&body.challengeId, 'recover');
-  if(!payload)return err(400,'challenge','Session de récupération expirée ou déjà utilisée.');
-  /* le client doit présenter le jeton d'enrôlement (prouve qu'il a reçu le wrap) */
-  if(!body.enroll||body.enroll!==payload.enroll)return err(401,'recover','Récupération impossible.');
-  let cred;
-  try{
-    cred=await verifyRegistration({
-      attestationObject:body.attestationObject, clientDataJSON:body.clientDataJSON,
-      challenge:body.webChallenge, origin, rpId:rpIdFromOrigin(origin)
-    });
-  }catch(e){
-    /* recover finish also needs a stored webauthn challenge — handle via enroll-reg below */
-    return err(400,'webauthn','Passkey refusée.');
-  }
-  /* This path expects body to include a prior /auth/enroll-begin challenge. See enrollFinish. */
-  return err(400,'flow','Utilise /auth/enroll-begin puis /auth/enroll-finish.');
-}
-
 export async function enrollBegin(env, body, origin){
   const payload=await env.DB.prepare('SELECT * FROM challenges WHERE id=? AND kind IN (\'recover\',\'pair-enroll\')')
     .bind(body&&body.challengeId).first();
@@ -251,38 +232,41 @@ export async function enrollFinish(env, body, origin){
 
 export async function pairBegin(env, sess){
   const id=b64url(rnd(16));
-  const enroll=b64url(rnd(24));
-  await env.DB.prepare('INSERT INTO pairings(id,account_id,created,expires,used,enroll) VALUES(?,?,?,?,0,?)')
-    .bind(id,sess.accountId,now(), now()+PAIR_MS, enroll).run();
-  return json({pairId:id, enroll, exp:now()+PAIR_MS});
+  await env.DB.prepare('INSERT INTO pairings(id,account_id,created,expires,used) VALUES(?,?,?,?,0)')
+    .bind(id,sess.accountId,now(), now()+PAIR_MS).run();
+  return json({pairId:id, exp:now()+PAIR_MS});
 }
 export async function pairJoin(env, body){
   const row=await env.DB.prepare('SELECT * FROM pairings WHERE id=?').bind(body&&body.pairId).first();
   if(!row||row.used||row.expires<now())return err(400,'pair','Appairage expiré ou introuvable.');
   if(row.b_pub)return err(409,'pair','Un appareil a déjà rejoint cet appairage.');
   const bPub=String(body.bPub||'');
-  if(!bPub||bPub.length>2048)return err(400,'pair','Clé invalide.');
-  await env.DB.prepare('UPDATE pairings SET b_pub=? WHERE id=? AND b_pub IS NULL').bind(bPub, row.id).run();
-  return json({ok:true, enroll:row.enroll, aPub:row.a_pub||null, wrap:row.wrap?wrapText(row.wrap):null});
+  if(!bPub||bPub.length>200)return err(400,'pair','Clé invalide.');
+  /* secret remis au seul appareil qui rejoint : sans lui, pas de ticket (même en connaissant l'id du QR) */
+  const joinSecret=b64url(rnd(24));
+  const res=await env.DB.prepare('UPDATE pairings SET b_pub=?, join_hash=? WHERE id=? AND b_pub IS NULL')
+    .bind(bPub, await hashText(joinSecret), row.id).run();
+  if(!res.meta||res.meta.changes!==1)return err(409,'pair','Un appareil a déjà rejoint cet appairage.');
+  return json({ok:true, aPub:row.a_pub||null, joinSecret});
 }
 export async function pairPublish(env, sess, body){
   const row=await env.DB.prepare('SELECT * FROM pairings WHERE id=?').bind(body&&body.pairId).first();
   if(!row||row.account_id!==sess.accountId||row.used||row.expires<now())return err(400,'pair','Appairage expiré ou introuvable.');
   const aPub=body.aPub?String(body.aPub):row.a_pub;
-  if(aPub&&aPub.length>2048)return err(400,'pair','Clé invalide.');
-  let wrap=null;
-  if(body.wrap){try{wrap=wrapBytes(body.wrap);}catch(e){return err(400,'pair','Coffre invalide.');}}
+  if(aPub&&aPub.length>200)return err(400,'pair','Clé invalide.');
+  let wrap=row.wrap||null;
+  if(body.wrap){
+    if(!row.b_pub)return err(409,'pair','Aucun appareil n\'a encore rejoint.');
+    try{wrap=wrapBytes(body.wrap);}catch(e){return err(400,'pair','Coffre invalide.');}
+  }
   await env.DB.prepare('UPDATE pairings SET a_pub=?, wrap=? WHERE id=?').bind(aPub||null, wrap, row.id).run();
   return json({ok:true, bPub:row.b_pub||null});
 }
-export async function pairStatus(env, body){
-  const row=await env.DB.prepare('SELECT id,expires,used,a_pub,b_pub,wrap,enroll FROM pairings WHERE id=?').bind(body&&body.pairId).first();
-  if(!row||row.expires<now())return err(400,'pair','Appairage expiré ou introuvable.');
-  return json({
-    bPub:row.b_pub||null, aPub:row.a_pub||null,
-    wrap:row.wrap?wrapText(row.wrap):null,
-    enroll:row.enroll, used:!!row.used, exp:row.expires
-  });
+/* appareil déjà connecté uniquement (session du même compte) : voit si quelqu'un a rejoint */
+export async function pairStatus(env, sess, body){
+  const row=await env.DB.prepare('SELECT id,account_id,expires,used,b_pub,wrap FROM pairings WHERE id=?').bind(body&&body.pairId).first();
+  if(!row||row.account_id!==sess.accountId||row.expires<now())return err(400,'pair','Appairage expiré ou introuvable.');
+  return json({bPub:row.b_pub||null, sent:!!row.wrap, used:!!row.used, exp:row.expires});
 }
 export async function pairDone(env, sess, body){
   const row=await env.DB.prepare('SELECT * FROM pairings WHERE id=?').bind(body&&body.pairId).first();
@@ -291,14 +275,19 @@ export async function pairDone(env, sess, body){
   return json({ok:true});
 }
 
-/* Après pair-join, le nouvel appareil passe par enroll-begin avec challengeId synthétique.
-   On crée un challenge pair-enroll au join si besoin. */
-export async function pairEnrollTicket(env, pairId){
-  const row=await env.DB.prepare('SELECT * FROM pairings WHERE id=?').bind(pairId).first();
+/* Nouvel appareil : avec le secret reçu au join, récupère la clé enveloppée (ECDH) et un ticket d'enrôlement.
+   Usage unique : l'appairage est marqué utilisé. */
+export async function pairEnrollTicket(env, body){
+  const row=await env.DB.prepare('SELECT * FROM pairings WHERE id=?').bind(body&&body.pairId).first();
   if(!row||row.used||row.expires<now())return err(400,'pair','Appairage expiré ou introuvable.');
-  if(!row.wrap)return err(400,'pair','La clé n\'a pas encore été transmise.');
-  const cid=await putChallenge(env.DB,'pair-enroll',{accountId:row.account_id,enroll:row.enroll}, PAIR_MS);
-  return json({challengeId:cid, enroll:row.enroll, wrap:wrapText(row.wrap)});
+  const secret=String(body&&body.joinSecret||'');
+  if(!secret||!row.join_hash||!timingEq(utf8(await hashText(secret)),utf8(row.join_hash)))return err(403,'pair','Appairage refusé.');
+  if(!row.wrap)return err(409,'pair_wait','La clé n\'a pas encore été transmise : confirme le code sur l\'autre appareil.');
+  const res=await env.DB.prepare('UPDATE pairings SET used=1 WHERE id=? AND used=0').bind(row.id).run();
+  if(!res.meta||res.meta.changes!==1)return err(400,'pair','Appairage déjà utilisé.');
+  const enroll=b64url(rnd(24));
+  const cid=await putChallenge(env.DB,'pair-enroll',{accountId:row.account_id,enroll}, PAIR_MS);
+  return json({challengeId:cid, enroll, wrap:wrapText(row.wrap)});
 }
 
 export {putChallenge, takeChallenge, signSession};

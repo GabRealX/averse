@@ -9,8 +9,8 @@ const DEFAULT_URL=''; /* à renseigner (champ avancé) ; en local : http://127.0
 const PUSH_DELAY=2000, POLL=5*60*1000;
 const te=new TextEncoder(), td=new TextDecoder();
 
-let S=null; /* {url,token,accountId,exp,lastSync,base} */
-let M={key:null,state:'off',busy:false,again:false,t:0,poll:0,used:0,quota:209715200,prf:false,err:''};
+let S=null; /* {url,token,accountId,exp,cursor (seq serveur),base} */
+let M={key:null,state:'off',busy:false,again:false,t:0,poll:0,used:0,quota:52428800,prf:false,err:''};
 let W=null, WS={};
 
 function load(){try{const o=JSON.parse(localStorage.getItem(CFG)||'null');return o&&o.url?o:null;}catch(e){return null;}}
@@ -150,9 +150,10 @@ function ui(state,detail){
   st.title='Synchro AVERSE'+(S&&S.accountId?' — compte '+S.accountId.slice(0,8):'');
 }
 
-function close(){if(W){W.remove();W=null;}WS={};}
+function closeDlg(){if(W){W.remove();W=null;}}
+function close(){closeDlg();if(WS.pairTimer)clearInterval(WS.pairTimer);WS={};}
 function dialog(html){
-  close();
+  closeDlg();
   W=document.createElement('div');W.className='ctx-ov cw-ov';W.innerHTML='<div class="ctx-dlg cw" role="dialog" aria-modal="true">'+html+'</div>';
   document.body.appendChild(W);
   W.addEventListener('click',e=>{if(e.target===W||e.target.closest('[data-x]'))close();});
@@ -226,6 +227,19 @@ function show(view){
     field('pair','Code ou lien d\'appairage', '')+
     errbox()+
     '<div class="cw-b"><button type="button" class="btn ghost" data-act="intro">Retour</button><button type="button" class="btn primary" data-act="do-join">Rejoindre</button></div>');
+  else if(view==='gist'){
+    const old=!!(window.cloudSync&&cloudSync.configured()),open=old&&cloudSync.unlocked();
+    dialog('<h2>Importer depuis GitHub</h2>'+
+      '<p>Récupère le carnet de l\'ancienne synchro (Gist chiffré) sur cet appareil'+(S&&S.token?', puis envoie-le sur ton serveur':'')+'. Le Gist n\'est ni modifié ni supprimé.</p>'+
+      (open?'<p class="cw-small">L\'ancienne synchro est active et déverrouillée sur ce navigateur : rien à saisir.</p>'
+        :(old?'<p class="cw-small">L\'ancienne synchro est configurée ici mais verrouillée : mot de passe (et passkey de cet appareil), ou code de secours + jeton.</p>'+field('gpw','Mot de passe de l\'ancienne synchro','','password'):'')+
+          field('gtok','Jeton GitHub (droit « gist »)','github_pat_…','password')+
+          field('gid','Adresse ou identifiant du Gist (facultatif)','trouvé automatiquement')+
+          field('gcode','Code de secours de l\'ancienne synchro',''))+
+      errbox()+'<p class="cw-small" id="syGistOut"></p>'+
+      '<div class="cw-b"><button type="button" class="btn ghost" data-act="'+(S&&S.token?'home':'intro')+'">Retour</button><button type="button" class="btn primary" data-act="do-gist">Importer</button></div>'+
+      (old?'<p class="cw-small"><button type="button" class="cw-link" data-act="old-gist">Ouvrir l\'ancienne synchro</button></p>':''));
+  }
   if(view==='intro'||view==='register'){
     const inp=$('sy-url');if(inp)inp.value=urlOf();
   }
@@ -263,7 +277,9 @@ async function onAct(e){
     if(act==='join'){saveUrl();show('pairJoin');return;}
     if(act==='recover'){saveUrl();show('recover');return;}
     if(act==='do-join'){saveUrl();await joinPair(($('sy-pair')||{}).value||'');return;}
-    if(act==='gist'){close();if(window.cloudSync)cloudSync.open();else toast('Ancienne synchro indisponible');return;}
+    if(act==='gist'){show('gist');return;}
+    if(act==='do-gist'){await doMigrate();return;}
+    if(act==='old-gist'){close();if(window.cloudSync)cloudSync.open();return;}
   }catch(err){setErr(err.message||String(err));}
 }
 
@@ -274,7 +290,7 @@ async function doRegister(){
   const b=await api('/auth/register/begin',{invite});
   const cred=await pkCreate(b.options);
   const fin=await api('/auth/register/finish',Object.assign({challengeId:b.challengeId},attPayload(cred)));
-  S=Object.assign(S||{},{url:urlOf(),token:fin.token,accountId:fin.accountId,exp:fin.exp,lastSync:0,base:{}});
+  S=Object.assign(S||{},{url:urlOf(),token:fin.token,accountId:fin.accountId,exp:fin.exp,cursor:0,base:{}});
   store();
   const mk=rnd(32);
   await setMaster(mk);
@@ -292,27 +308,33 @@ async function doLogin(){
   const b=await api('/auth/login/begin',{});
   const cred=await pkGet(b.options);
   const fin=await api('/auth/login/finish',Object.assign({challengeId:b.challengeId},asPayload(cred)));
-  S=Object.assign(S||{},{url:urlOf(),token:fin.token,accountId:fin.accountId,exp:fin.exp,lastSync:S&&S.lastSync||0,base:S&&S.base||{}});
+  const same=S&&S.accountId===fin.accountId;
+  S=Object.assign(S||{},{url:urlOf(),token:fin.token,accountId:fin.accountId,exp:fin.exp,cursor:same&&S.cursor||0,base:same&&S.base||{}});
   store();
-  const prf=prfBytes(cred);
-  let mk=null;
+  const prf=prfBytes(cred), credId=b64url(new Uint8Array(cred.rawId));
+  let mk=null,w=null;
   if(prf){
     const wraps=await api('/sync/wraps',{});
-    const w=(wraps.wraps||[]).find(x=>x.kind==='prf');
-    if(w){mk=await unwrapKey(w.blob,prf);M.prf=true;}
+    w=(wraps.wraps||[]).find(x=>x.kind==='prf'&&x.lookup===credId);
+    if(w){try{mk=await unwrapKey(w.blob,prf);M.prf=true;}catch(e){mk=null;}}
   }
   if(!mk)mk=await deviceUnwrap();
   if(!mk){show('recover');setErr('Clé absente de cet appareil. Utilise le code de secours ou un QR depuis un appareil déjà connecté.');return;}
   await setMaster(mk);
+  if(prf&&!w){await api('/sync/wrap',{kind:'prf',lookup:credId,blob:await wrapKey(mk,prf)});M.prf=true;}
   ui('ok');show('home');watch();syncNow('open');
 }
 
 async function doLogout(){
   try{await api('/auth/logout',{ });}catch(e){}
-  S=null;store();M.key=null;ui('off');close();toast('Déconnecté de la synchro');
+  const url=urlOf();clearInterval(M.poll);clearTimeout(M.t);
+  S=url?{url}:null;store();M.key=null;ui('off');close();toast('Déconnecté de la synchro');   // l'adresse du serveur reste
 }
 
-function recoveryLookup(code){return sha256(te.encode(String(code).toUpperCase().replace(/[^A-Z0-9]/g,''))).then(b=>b64url(b));}
+/* l'identifiant envoyé au serveur et la clé d'enveloppe sont dérivés SÉPARÉMENT du code (sinon le serveur pourrait ouvrir la clé) */
+const recNorm=code=>String(code).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^AVERSER/,'');
+function recoveryLookup(code){return sha256(te.encode('averse-sync|lookup|'+recNorm(code))).then(b=>b64url(b));}
+function recoveryKey(code){return sha256(te.encode('averse-sync|wrap|'+recNorm(code)));}
 function formatRecovery(u){
   const s=b64url(u).replace(/[^A-Za-z0-9]/g,'').toUpperCase().slice(0,24);
   return 'AVERSE-R-'+s.slice(0,4)+'-'+s.slice(4,8)+'-'+s.slice(8,12)+'-'+s.slice(12,16)+'-'+s.slice(16,20)+'-'+s.slice(20,24);
@@ -322,10 +344,9 @@ async function makeRecovery(silent){
   if(!M.key)throw new Error('Pas de clé chargée.');
   const raw=rnd(18);
   const code=formatRecovery(raw);
-  const material=te.encode(code.replace(/[^A-Z0-9]/g,''));
   const mk=await exportMk();
   const lookup=await recoveryLookup(code);
-  const blob=await wrapKey(mk, await sha256(material));
+  const blob=await wrapKey(mk, await recoveryKey(code));
   await api('/sync/wrap',{kind:'recovery',lookup,blob});
   WS.recoveryCode=code;
   if(!silent)show('recovery');else{
@@ -345,12 +366,12 @@ async function doRecover(){
   if(!code){setErr('Entre le code de secours.');return;}
   const lookup=await recoveryLookup(code);
   const rec=await api('/auth/recover/begin',{lookup});
-  const mk=await unwrapKey(rec.wrap, await sha256(te.encode(code.toUpperCase().replace(/[^A-Z0-9]/g,''))));
+  let mk;try{mk=await unwrapKey(rec.wrap, await recoveryKey(code));}catch(e){throw new Error('Code de secours incorrect.');}
   await setMaster(mk);
   const en=await api('/auth/enroll/begin',{challengeId:rec.challengeId,enroll:rec.enroll});
   const cred=await pkCreate(en.options);
   const fin=await api('/auth/enroll/finish',Object.assign({challengeId:en.challengeId},attPayload(cred)));
-  S=Object.assign(S||{},{url:urlOf(),token:fin.token,accountId:fin.accountId,exp:fin.exp,lastSync:0,base:{}});
+  S=Object.assign(S||{},{url:urlOf(),token:fin.token,accountId:fin.accountId,exp:fin.exp,cursor:0,base:{}});
   store();
   const prf=prfBytes(cred);
   if(prf){M.prf=true;await api('/sync/wrap',{kind:'prf',lookup:attPayload(cred).credentialId,blob:await wrapKey(mk,prf)});}
@@ -361,47 +382,57 @@ async function ecdh(){return crypto.subtle.generateKey({name:'ECDH',namedCurve:'
 async function pubRaw(k){return b64url(new Uint8Array(await crypto.subtle.exportKey('raw',k.publicKey)));}
 async function importPub(b64){return crypto.subtle.importKey('raw',toBuf(b64),{name:'ECDH',namedCurve:'P-256'},false,[]);}
 async function shared(priv, pubB64){const pub=await importPub(pubB64);return new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:pub},priv,256));}
-async function confirmCode(bits){const h=await sha256(bits);return b64url(h).replace(/[^A-Z0-9]/gi,'').toUpperCase().slice(0,5);}
+/* code court lié aux DEUX clés publiques : un intermédiaire qui remplace une clé obtient un autre code */
+async function confirmCode(bits,aPub,bPub){const h=await sha256(te.encode('averse-pair|'+aPub+'|'+bPub+'|'+b64url(bits)));
+  return [...h.slice(0,4)].map(x=>x.toString(10).padStart(3,'0')).join('').slice(0,6).replace(/(\d{3})(\d{3})/,'$1 $2');}
+async function pairKey(bits){return sha256(te.encode('averse-pair-key|'+b64url(bits)));}
 
+/* ---------- ajouter un appareil (QR) : côté appareil déjà connecté ---------- */
 async function startPair(){
   if(!M.key||!S)throw new Error('Connecte-toi d\'abord.');
+  if(WS.pairTimer)clearInterval(WS.pairTimer);
   const p=await api('/pair/begin',{});
-  WS.ec=await ecdh();
-  WS.pairId=p.pairId;
-  const aPub=await pubRaw(WS.ec);
-  await api('/pair/publish',{pairId:p.pairId,aPub});
-  WS.pairText='AVERSEPAIR:'+urlOf()+'|'+p.pairId+'|'+aPub;
+  WS.ec=await ecdh();WS.pairId=p.pairId;WS.confirm='';WS.shared=null;WS.pairExp=p.exp;
+  WS.aPub=await pubRaw(WS.ec);
+  await api('/pair/publish',{pairId:p.pairId,aPub:WS.aPub});
+  WS.pairText='AVERSEPAIR:'+urlOf()+'|'+p.pairId+'|'+WS.aPub;
   try{
     if(typeof qrcode!=='function')await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='js/vendor/qrcode.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s);});
-    const q=qrcode(0,'M');q.addData(WS.pairText,'Byte');q.make();WS.qr=q.createDataURL(4,2);
+    const q=qrcode(0,'M');q.addData(location.origin+location.pathname+'#syncpair='+encodeURIComponent(WS.pairText),'Byte');q.make();WS.qr=q.createDataURL(4,2);
   }catch(e){WS.qr='';}
   show('pairShow');
+  const id=WS.pairId;
   WS.pairTimer=setInterval(async()=>{
+    if(WS.pairId!==id){return;}
+    if(Date.now()>WS.pairExp){clearInterval(WS.pairTimer);setErr('Appairage expiré : recommence.');return;}
     try{
-      const st=await api('/pair/status',{pairId:WS.pairId});
+      const st=await api('/pair/status',{pairId:id});
       if(st.bPub&&!WS.confirm){
-        const bits=await shared(WS.ec.privateKey, st.bPub);
-        WS.shared=bits;WS.confirm=await confirmCode(bits);
-        show('pairShow');
+        WS.bPub=st.bPub;WS.shared=await shared(WS.ec.privateKey, st.bPub);
+        WS.confirm=await confirmCode(WS.shared,WS.aPub,st.bPub);
+        if(WS.view==='pairShow')show('pairShow');
       }
+      if(st.used){clearInterval(WS.pairTimer);if(WS.view==='pairSent'||WS.view==='pairShow'){toast('Nouvel appareil ajouté');show('home');}}
     }catch(e){}
   },1000);
 }
 async function confirmPair(){
   if(!WS.shared||!WS.pairId)return;
   const mk=await exportMk();
-  const blob=await wrapKey(mk, WS.shared);
+  const blob=await wrapKey(mk, await pairKey(WS.shared));
   await api('/pair/publish',{pairId:WS.pairId,wrap:blob});
-  clearInterval(WS.pairTimer);
-  toast('Clé transmise. Termine sur l\'autre appareil.');
-  show('home');
+  WS.view='pairSent';
+  dialog('<h2>Clé transmise</h2><p>Termine sur l\'autre appareil (bouton Continuer, puis sa passkey).</p><p class="cw-small">Cette fenêtre se fermera quand ce sera fait.</p>'+errbox()+
+    '<div class="cw-b"><button type="button" class="btn ghost" data-act="home">Fermer</button></div>');
 }
 function parsePair(text){
-  const s=String(text||'').trim();
-  const m=s.match(/^AVERSEPAIR:([^|]+)\|([^|]+)\|([^|]+)$/);
+  let s=String(text||'').trim();
+  const h=s.match(/#syncpair=(.+)$/);if(h){try{s=decodeURIComponent(h[1]);}catch(e){return null;}}
+  const m=s.match(/^AVERSEPAIR:(https?:\/\/[^|\s]+)\|([A-Za-z0-9_-]{8,64})\|([A-Za-z0-9_-]{40,120})$/);
   if(!m)return null;
   return{url:m[1],pairId:m[2],aPub:m[3]};
 }
+/* ---------- rejoindre : côté nouvel appareil ---------- */
 async function joinPair(text){
   const p=parsePair(text);if(!p){setErr('Code d\'appairage illisible.');return;}
   if(!S)S=load()||{};S.url=p.url.replace(/\/$/,'');store();
@@ -409,163 +440,224 @@ async function joinPair(text){
   const bPub=await pubRaw(ec);
   const j=await api('/pair/join',{pairId:p.pairId,bPub});
   const aPub=j.aPub||p.aPub;
+  if(aPub!==p.aPub)throw new Error('Clé de l\'autre appareil différente du QR : appairage annulé.');
   const bits=await shared(ec.privateKey,aPub);
-  const code=await confirmCode(bits);
-  WS.confirm=code;WS.pairId=p.pairId;WS.shared=bits;WS.enroll=j.enroll;
-  dialog('<h2>Confirmer l\'appairage</h2><p>Le même code doit s\'afficher sur l\'autre appareil :</p><div class="cw-code">'+code+'</div>'+
-    '<p class="cw-small">Quand c\'est confirmé de l\'autre côté, clique sur Continuer.</p>'+errbox()+
-    '<div class="cw-b"><button type="button" class="btn ghost" data-act="intro">Annuler</button><button type="button" class="btn primary" data-act="pair-finish">Continuer</button></div>');
-  W.querySelector('[data-act="pair-finish"]').addEventListener('click',async()=>{
-    try{await finishJoin();}catch(e){setErr(e.message||String(e));}
-  });
+  WS.confirm=await confirmCode(bits,aPub,bPub);WS.pairId=p.pairId;WS.shared=bits;WS.joinSecret=j.joinSecret;
+  WS.view='pairConfirm';
+  dialog('<h2>Confirmer l\'appairage</h2><p>Le même code doit s\'afficher sur l\'autre appareil :</p><div class="cw-code" id="syConfirm">'+WS.confirm+'</div>'+
+    '<p class="cw-small">Valide-le là-bas (« C\'est le même code »), puis clique sur Continuer ici.</p>'+errbox()+
+    '<div class="cw-b"><button type="button" class="btn ghost" data-x>Annuler</button><button type="button" class="btn primary" data-act="pair-finish">Continuer</button></div>');
 }
 async function finishJoin(){
-  const t=await api('/pair/ticket',{pairId:WS.pairId});
-  const mk=await unwrapKey(t.wrap, WS.shared);
-  await setMaster(mk);
+  let t;
+  try{t=await api('/pair/ticket',{pairId:WS.pairId,joinSecret:WS.joinSecret});}
+  catch(e){if(e.code==='pair_wait')throw new Error('Pas encore confirmé sur l\'autre appareil : valide le code là-bas, puis Continuer.');throw e;}
+  let mk;try{mk=await unwrapKey(t.wrap, await pairKey(WS.shared));}catch(e){throw new Error('Clé reçue illisible : recommence l\'appairage.');}
   const en=await api('/auth/enroll/begin',{challengeId:t.challengeId,enroll:t.enroll});
   const cred=await pkCreate(en.options);
   const fin=await api('/auth/enroll/finish',Object.assign({challengeId:en.challengeId},attPayload(cred)));
-  S=Object.assign(S||{},{url:urlOf(),token:fin.token,accountId:fin.accountId,exp:fin.exp,lastSync:0,base:{}});
+  await setMaster(mk);
+  S=Object.assign(S||{},{url:urlOf(),token:fin.token,accountId:fin.accountId,exp:fin.exp,cursor:0,base:{}});
   store();
   const prf=prfBytes(cred);
   if(prf){M.prf=true;await api('/sync/wrap',{kind:'prf',lookup:attPayload(cred).credentialId,blob:await wrapKey(mk,prf)});}
   ui('ok');show('home');watch();syncNow('open');
 }
 
-/* ---------- synchro des notes ---------- */
-function localPayload(){
-  if(!window.notesApi)return{notes:{},deleted:{}};
-  const all=notesApi.all&&notesApi.all()||{};
-  const notes={};Object.keys(all).forEach(k=>notes[k]=all[k]);
-  const deleted=(JSON.parse(localStorage.getItem('noxe-notes')||'{}').deleted)||{};
-  const o={notes,deleted};
-  if(typeof TPL!=='undefined'){const t=TPL.payload&&TPL.payload();if(t&&(Object.keys(t.items||{}).length||Object.keys(t.deleted||{}).length))o.templates=t;}
-  return o;
+/* ---------- synchro des notes, des modèles et des pièces jointes ---------- */
+function localDeleted(){try{return (JSON.parse(localStorage.getItem('noxe-notes')||'{}').deleted)||{};}catch(e){return{};}}
+const isSeed=n=>!!(window.notesApi&&notesApi.isSeed&&notesApi.isSeed(n));
+function tplPayload(){if(typeof TPL==='undefined'||!TPL.payload)return null;const t=TPL.payload();return t&&(Object.keys(t.items||{}).length||Object.keys(t.deleted||{}).length)?t:null;}
+function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193);}return(h>>>0).toString(36)+'.'+s.length;}
+
+/* pièce jointe : iv(12) || AES-GCM( longueur(4) || méta JSON || octets du fichier ) — binaire, une seule passe */
+async function sealAtt(id,meta,bytes){
+  const mj=te.encode(JSON.stringify(meta)),pt=new Uint8Array(4+mj.length+bytes.length);
+  new DataView(pt.buffer).setUint32(0,mj.length);pt.set(mj,4);pt.set(bytes,4+mj.length);
+  const iv=rnd(12),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode('averse-sync|att|'+id)},M.key,pt));
+  const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return out;
+}
+async function openAtt(id,buf){
+  const pt=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.subarray(0,12),additionalData:te.encode('averse-sync|att|'+id)},M.key,buf.subarray(12)));
+  const n=new DataView(pt.buffer).getUint32(0);
+  return{meta:JSON.parse(td.decode(pt.subarray(4,4+n))),bytes:pt.subarray(4+n)};
+}
+function stdB64(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);}
+async function blobReq(method,id,q,body){
+  const h={};if(S&&S.token)h.authorization='Bearer '+S.token;if(body)h['content-type']='application/octet-stream';
+  const r=await fetch(urlOf()+'/sync/blob?id='+encodeURIComponent(id)+(q||''),{method,headers:h,body:body||undefined});
+  if(method==='GET'){if(!r.ok){const e=new Error('Pièce jointe : erreur '+r.status);e.status=r.status;throw e;}return new Uint8Array(await r.arrayBuffer());}
+  let j={};try{j=await r.json();}catch(e){}
+  if(!r.ok){const e=new Error(j.message||('Erreur '+r.status));e.code=j.error;e.status=r.status;throw e;}
+  return j;
+}
+/* applique les versions serveur renvoyées en conflit : fusion (conflict.js via notesApi.merge), puis nouvel envoi */
+async function applyConflicts(list){
+  const notes={},deleted={};let tpl=null;
+  for(const c of list){
+    S.base['_rev_'+c.id]=c.server.rev;
+    if(c.kind==='tpl'){if(c.server.blob)try{tpl=await openJson(M.key,c.server.blob,'averse-sync|tpl|'+c.id);}catch(e){}S.base._tplh='';continue;}
+    if(c.kind!=='note')continue;
+    if(c.server.deleted){deleted[c.id]=c.server.updated;S.base['_del_'+c.id]=1;continue;}
+    try{notes[c.id]=await openJson(M.key,c.server.blob,'averse-sync|note|'+c.id);}catch(e){}
+  }
+  if(window.notesApi&&(Object.keys(notes).length||Object.keys(deleted).length||tpl)){
+    const d={notes,deleted};if(tpl)d.templates=tpl;
+    notesApi.merge(d, S.base);
+  }
+  Object.keys(notes).forEach(id=>{const n=window.notesApi&&notesApi.get(id);S.base[id]=Math.min(notes[id].updated||0,n&&n.updated||0);});
 }
 
-async function encryptItem(kind,id,obj){
-  const blob=await sealJson(M.key,obj,'averse-sync|'+kind+'|'+id);
-  return{id,kind,blob,updated:obj.updated||Date.now(),rev:(obj.rev||0)+1,deleted:0};
-}
-
+const PUSH_N=20, PUSH_CHARS=1400000;
 async function pushDirty(){
-  const loc=localPayload();
-  const base=S.base||{};
+  const base=S.base||(S.base={});
+  const all=window.notesApi&&notesApi.all?notesApi.all():{},del=localDeleted();
   const items=[];
-  for(const n of Object.values(loc.notes)){
-    if(base[n.id]==null||(n.updated||0)>base[n.id]){
-      items.push(Object.assign(await encryptItem('note',n.id,n),{baseRev:base['_rev_'+n.id]}));
+  for(const n of Object.values(all)){
+    if(isSeed(n)&&base['_rev_'+n.id]==null)continue;                        // exemple non modifié : reste local
+    if(base[n.id]==null||(n.updated||0)>base[n.id])items.push({n,it:{id:n.id,kind:'note',updated:n.updated||Date.now(),blob:await sealJson(M.key,n,'averse-sync|note|'+n.id),baseRev:base['_rev_'+n.id]}});
+  }
+  for(const id of Object.keys(del)){
+    if(base['_del_'+id]||all[id])continue;
+    if(base['_rev_'+id]==null){base['_del_'+id]=1;continue;}               // jamais envoyée : rien à effacer là-bas
+    items.push({del:id,it:{id,kind:'note',deleted:1,updated:del[id]||Date.now(),baseRev:base['_rev_'+id]}});
+  }
+  const tp=tplPayload();
+  if(tp){const h=fnv(JSON.stringify(tp));if(base._tplh!==h)items.push({tplh:h,it:{id:'templates',kind:'tpl',updated:Date.now(),blob:await sealJson(M.key,tp,'averse-sync|tpl|templates'),baseRev:base['_rev_templates']}});}
+  const ap=window.ATT&&ATT.payload&&ATT.payload();
+  if(ap)for(const id of Object.keys(ap.deleted||{})){
+    if(ap.items[id]||base['_attdel_'+id])continue;
+    if(base['_rev_att-'+id]==null){base['_attdel_'+id]=1;continue;}
+    items.push({attdel:id,it:{id:'att-'+id,kind:'att',deleted:1,updated:ap.deleted[id]||Date.now(),baseRev:base['_rev_att-'+id]}});
+  }
+  let sent=0,conf=[];
+  /* envois groupés (taille de requête bornée) */
+  for(let i=0;i<items.length;){
+    const batch=[];let chars=0;
+    while(i<items.length&&batch.length<PUSH_N&&(!batch.length||chars+(items[i].it.blob||'').length<=PUSH_CHARS)){chars+=(items[i].it.blob||'').length;batch.push(items[i++]);}
+    const r=await api('/sync/push',{items:batch.map(x=>x.it)});
+    const bad=(r.results||[]).filter(x=>x.error);
+    if(bad.length)throw new Error('Envoi incomplet ('+bad.map(x=>x.id+' : '+x.error).join(', ')+').');
+    (r.results||[]).forEach((res,k)=>{
+      const x=batch[k];if(!x||res.status!=='ok')return;
+      base['_rev_'+res.id]=res.rev;sent++;
+      if(x.n)base[x.n.id]=x.n.updated||0;
+      if(x.del)base['_del_'+x.del]=1;
+      if(x.tplh)base._tplh=x.tplh;
+      if(x.attdel)base['_attdel_'+x.attdel]=1;
+    });
+    if(r.conflicts&&r.conflicts.length)conf=conf.concat(r.conflicts);
+    M.used=r.usedBytes!=null?r.usedBytes:M.used;M.quota=r.quotaBytes||M.quota;
+    store();
+  }
+  /* pièces jointes : une requête binaire chacune */
+  if(ap&&ATT.haveIds){
+    const have=await ATT.haveIds();
+    for(const x of Object.values(ap.items||{})){
+      const aid='att-'+x.id;
+      if(!have.has(x.id)||(base['_att_'+x.id]||0)>=(x.updated||1))continue;
+      const b=await ATT.blob(x.id);if(!b)continue;
+      const body=await sealAtt(x.id,x,new Uint8Array(await b.arrayBuffer()));
+      const q='&updated='+(x.updated||Date.now())+(base['_rev_'+aid]!=null?'&baseRev='+base['_rev_'+aid]:'');
+      const r=await blobReq('PUT',aid,q,body);
+      if(r.result&&r.result.status==='ok'){base['_rev_'+aid]=r.result.rev;base['_att_'+x.id]=x.updated||1;sent++;}
+      else if(r.conflict){base['_rev_'+aid]=r.conflict.server.rev;}            // la plus récente des métadonnées gagnera au prochain tour
+      M.used=r.usedBytes!=null?r.usedBytes:M.used;
+      store();
     }
   }
-  for(const id of Object.keys(loc.deleted||{})){
-    if(base['_del_'+id]==null){
-      items.push({id,kind:'note',rev:(base['_rev_'+id]||0)+1,updated:loc.deleted[id]||Date.now(),deleted:1,baseRev:base['_rev_'+id]});
-    }
-  }
-  if(window.ATT){
-    /* haveIds() est async et renvoie un Set — pas un tableau */
-    let ids=[];
-    try{
-      if(typeof ATT.haveIds==='function'){const have=await ATT.haveIds();ids=have&&typeof have[Symbol.iterator]==='function'?[...have]:[];}
-      else if(ATT.payload){const p=ATT.payload();ids=Object.keys((p&&p.items)||{});}
-    }catch(e){ids=[];}
-    for(const id of ids){
-      if(base['_att_'+id])continue;
-      const blob=await ATT.getBlob(id);if(!blob)continue;
-      const buf=new Uint8Array(await blob.arrayBuffer());
-      const meta=ATT.get&&ATT.get(id)||{id};
-      const sealed=await sealJson(M.key,{meta,data:b64url(buf)},'averse-sync|att|'+id);
-      items.push({id:'att-'+id,kind:'att',rev:1,updated:Date.now(),blob:sealed,baseRev:base['_rev_att-'+id]});
-    }
-  }
-  if(!items.length)return{pushed:0};
-  const r=await api('/sync/push',{items});
-  const bad=(r.results||[]).filter(x=>x.error);
-  if(bad.length)throw new Error('Envoi incomplet ('+bad.map(x=>x.id+': '+x.error).join(', ')+').');
-  if(r.conflicts&&r.conflicts.length&&window.notesApi){
-    /* on fusionne via notesApi.merge : la version serveur est déchiffrée et passée comme « autre appareil » */
-    const remoteNotes={}, remoteDel={};
-    for(const c of r.conflicts){
-      if(!c.server||!c.server.blob||c.server.deleted){if(c.server&&c.server.deleted)remoteDel[c.id]=c.server.updated;continue;}
-      try{remoteNotes[c.id]=await openJson(M.key,c.server.blob,'averse-sync|note|'+c.id);}catch(e){}
-    }
-    if(Object.keys(remoteNotes).length||Object.keys(remoteDel).length){
-      const res=notesApi.merge({notes:remoteNotes,deleted:remoteDel}, S.base||{});
-      if(res&&res.c)toast(res.c+' conflit(s) : les deux versions sont gardées (tag « conflit »)');
-    }
-  }
-  M.used=r.usedBytes||M.used;
-  S.base=S.base||{};
-  (r.results||[]).forEach(x=>{
-    if(x.status!=='ok')return;
-    const n=loc.notes[x.id];
-    if(n)S.base[x.id]=n.updated||0;
-    S.base['_rev_'+x.id]=x.rev;
-    if(loc.deleted&&loc.deleted[x.id]!=null)S.base['_del_'+x.id]=1;
-    if(x.id&&String(x.id).indexOf('att-')===0)S.base['_att_'+x.id.slice(4)]=1;
-  });
-  store();
-  return r;
+  if(conf.length){await applyConflicts(conf);store();}
+  return{sent,conflicts:conf.length};
 }
 
 async function pullSince(){
-  const r=await api('/sync/pull',{since:S.lastSync||0});
-  const notes={}, deleted={};
-  for(const it of r.items||[]){
-    if(it.kind==='note'&&it.deleted){deleted[it.id]=it.updated;continue;}
-    if(it.kind==='note'&&it.blob){
-      try{notes[it.id]=await openJson(M.key,it.blob,'averse-sync|note|'+it.id);}catch(e){}
+  const base=S.base||(S.base={}),first=!S.cursor;
+  const notes={},deleted={};let tpl=null,gotNotes=0,more=true,pages=0;
+  const atts=[];
+  while(more&&pages<50){
+    const r=await api('/sync/pull',{since:S.cursor||0});pages++;
+    for(const it of r.items||[]){
+      if(base['_rev_'+it.id]===it.rev&&!(it.kind==='att'&&!it.deleted&&!(window.ATT&&ATT.get&&ATT.get(it.id.slice(4)))))continue;   // déjà connu (notre propre envoi)
+      if(it.kind==='note'){
+        if(it.deleted){deleted[it.id]=it.updated;delete notes[it.id];}
+        else if(it.blob){try{notes[it.id]=await openJson(M.key,it.blob,'averse-sync|note|'+it.id);gotNotes++;}catch(e){continue;}}
+      }else if(it.kind==='tpl'&&it.blob){try{tpl=await openJson(M.key,it.blob,'averse-sync|tpl|'+it.id);}catch(e){continue;}}
+      else if(it.kind==='att')atts.push(it);
+      base['_rev_'+it.id]=it.rev;
     }
-    if(it.kind==='att'&&it.blob&&window.ATT){
-      try{
-        const o=await openJson(M.key,it.blob,'averse-sync|att|'+it.id.replace(/^att-/,''));
-        const id=(o.meta&&o.meta.id)||it.id.replace(/^att-/,'');
-        if(!ATT.get||!ATT.get(id)){
-          const bytes=unb64url(o.data);
-          const file=new File([bytes],(o.meta&&o.meta.name)||id,{type:(o.meta&&o.meta.type)||'application/octet-stream'});
-          /* importAll / put if available */
-          if(ATT.importAll){/* skip structured */}
-        }
-        if(S.base)S.base['_att_'+id]=1;
-      }catch(e){}
-    }
-    if(S.base)S.base['_rev_'+it.id]=it.rev;
+    S.cursor=r.next!=null?r.next:S.cursor;more=!!r.more;
+    M.used=r.usedBytes!=null?r.usedBytes:M.used;M.quota=r.quotaBytes||M.quota;
   }
-  if(window.notesApi&&(Object.keys(notes).length||Object.keys(deleted).length)){
-    const res=notesApi.merge({notes,deleted}, S.base||{});
+  /* premier passage d'un nouvel appareil sur un compte qui a déjà des notes : on retire ses exemples non modifiés */
+  if(first&&gotNotes&&window.notesApi&&notesApi.dropSeeds)notesApi.dropSeeds();
+  if(window.notesApi&&(Object.keys(notes).length||Object.keys(deleted).length||tpl)){
+    const d={notes,deleted};if(tpl)d.templates=tpl;
+    const res=notesApi.merge(d, base);
     if(res&&res.c)toast(res.c+' conflit(s) : les deux versions sont gardées (tag « conflit »)');
   }
-  S.lastSync=r.serverTime||Date.now();
-  S.base=S.base||{};
-  Object.keys(notes).forEach(id=>{S.base[id]=notes[id].updated||0;if(notes[id].rev)S.base['_rev_'+id]=notes[id].rev;});
-  Object.keys(deleted).forEach(id=>{S.base['_del_'+id]=1;});
+  Object.keys(notes).forEach(id=>{base[id]=notes[id].updated||0;});
+  Object.keys(deleted).forEach(id=>{base['_del_'+id]=1;});
+  if(tpl)base._tplh=fnv(JSON.stringify(tplPayload()||{}));
   store();
-  M.used=r.usedBytes||M.used;M.quota=r.quotaBytes||M.quota;
-  return r;
+  /* pièces jointes : la liste vient du pull, le contenu par GET /sync/blob, écrit dans le stockage local (IndexedDB) */
+  if(window.ATT&&atts.length){
+    const have=ATT.haveIds?await ATT.haveIds():new Set();
+    for(const it of atts){
+      const id=it.id.slice(4);
+      if(it.deleted){ATT.merge({deleted:{[id]:it.updated||Date.now()}});base['_attdel_'+id]=1;continue;}
+      try{
+        const ldel=(ATT.payload()||{deleted:{}}).deleted[id];
+        if(have.has(id)&&ATT.get(id)){base['_att_'+id]=Math.max(base['_att_'+id]||0,it.updated||0);continue;}
+        const o=await openAtt(id,await blobReq('GET',it.id));
+        if(!o.meta||o.meta.id!==id)continue;
+        if(ldel&&ldel>=(o.meta.updated||0))continue;                           // supprimée ici depuis
+        const v=ATT.validate({items:{[id]:o.meta},deleted:{},blobs:{[id]:stdB64(o.bytes)}});
+        if(v&&v.items[id]){await ATT.importAll(v);base['_att_'+id]=o.meta.updated||1;}
+      }catch(e){if(e.status!==404)M.attErr=(M.attErr||0)+1;}
+    }
+    store();
+  }
+  return{notes:Object.keys(notes).length,deleted:Object.keys(deleted).length,atts:atts.length};
 }
 
 async function syncNow(why){
   if(!S||!S.token||!M.key)return;
-  if(M.busy){M.again=true;return;}
+  if(M.busy){M.again=true;return M.run;}
   M.busy=true;ui('busy');
-  try{
-    await pullSince();
-    await pushDirty();
-    await pullSince();
-    ui('ok');
-  }catch(e){
-    ui('err',e.message||String(e));
-  }finally{
-    M.busy=false;
-    if(M.again){M.again=false;syncNow('again');}
-  }
+  M.run=(async()=>{
+    try{
+      await pullSince();
+      const p=await pushDirty();
+      if(p.conflicts)await pushDirty();          // version fusionnée renvoyée
+      if(p.sent)await pullSince();
+      M.at=Date.now();ui('ok');
+    }catch(e){
+      if(e.status===401){S.token=null;store();ui('lock','Session expirée : reconnecte-toi');}
+      else ui('err',e.code==='quota'?e.message:(e.message||String(e)));
+    }finally{
+      M.busy=false;
+      if(M.again){M.again=false;setTimeout(()=>syncNow('again'),0);}
+    }
+  })();
+  return M.run;
+}
+/* quelque chose à envoyer ? (calcul local, aucune requête) — ouvrir une note ne déclenche donc rien */
+function dirty(){
+  const base=S&&S.base||{},all=window.notesApi&&notesApi.all?notesApi.all():{};
+  for(const n of Object.values(all)){if(isSeed(n)&&base['_rev_'+n.id]==null)continue;if(base[n.id]==null||(n.updated||0)>base[n.id])return true;}
+  const del=localDeleted();for(const id of Object.keys(del))if(!base['_del_'+id]&&!all[id]&&base['_rev_'+id]!=null)return true;
+  const tp=tplPayload();if(tp&&base._tplh!==fnv(JSON.stringify(tp)))return true;
+  const ap=window.ATT&&ATT.payload&&ATT.payload();
+  if(ap){for(const x of Object.values(ap.items||{}))if((base['_att_'+x.id]||0)<(x.updated||1))return true;
+    for(const id of Object.keys(ap.deleted||{}))if(!ap.items[id]&&!base['_attdel_'+id]&&base['_rev_att-'+id]!=null)return true;}
+  return false;
 }
 function later(){
-  if(!S||!M.key)return;
+  if(!S||!S.token||!M.key)return;
+  if(!dirty())return;
   clearTimeout(M.t);
   M.t=setTimeout(()=>syncNow('edit'),PUSH_DELAY);
-  ui(M.state==='err'?'err':'wait');
+  if(M.state!=='err'&&M.state!=='busy')ui('wait');
 }
 function watch(){
   clearInterval(M.poll);
@@ -577,7 +669,35 @@ function openPanel(){
   if(S&&S.token&&M.key)show('home');
   else if(S&&S.token&&!M.key)show('recover');
   else show('intro');
-  /* lien « j'ai un QR » depuis l'intro */
+}
+
+/* ---------- migration depuis l'ancienne synchro GitHub (Gist) ---------- */
+async function doMigrate(o){
+  if(!window.cloudSync||!cloudSync.migrateRead)throw new Error('Ancienne synchro indisponible.');
+  const v=id=>(($(id)||{}).value||'').trim();
+  o=o||{token:v('sy-gtok'),gistId:v('sy-gid'),code:v('sy-gcode'),password:v('sy-gpw')};
+  if(!(cloudSync.configured()&&(cloudSync.unlocked()||o.password))&&(!o.token||!o.code))throw new Error('Il faut le jeton GitHub et le code de secours de l\'ancienne synchro.');
+  const out=$('syGistOut');if(out)out.textContent='Lecture du Gist…';
+  const r=await cloudSync.migrateRead(o);
+  const d=r.data||{};
+  const n=Object.keys(d.notes||{}).length;
+  if(n&&notesApi.dropSeeds)notesApi.dropSeeds();
+  const m={notes:d.notes||{},deleted:d.deleted||{}};if(d.templates)m.templates=d.templates;if(d.secrets)m.secrets=d.secrets;
+  const res=notesApi.merge(m,null);
+  let files={down:0,err:0},na=0;
+  if(d.att&&window.ATT){
+    na=Object.keys(d.att.items||{}).length;
+    ATT.merge({items:d.att.items||{},deleted:d.att.deleted||{}});          // la liste, sans l'adresse de l'ancien Gist
+    if(out)out.textContent='Pièces jointes…';
+    files=await ATT.importFromGist(r.ctx,d.att.gist&&d.att.gist.id);
+  }
+  if(cloudSync.configured()&&cloudSync.stopHere)await cloudSync.stopHere();   // une seule synchro active ; le Gist reste intact
+  const msg=n+' note(s) et '+files.down+'/'+na+' pièce(s) jointe(s) importée(s)'+(res&&res.c?', '+res.c+' conflit(s) gardés en double':'')+'. Le Gist n\'a pas été modifié.';
+  WS.migrated=msg;
+  if(out)out.textContent=msg;
+  toast(msg);
+  if(S&&S.token&&M.key){await syncNow('migrate');if(out)out.textContent=msg+(M.state==='ok'?' Envoyé sur ton serveur.':' Envoi : '+(M.err||M.state));}
+  return{notes:n,atts:files.down,attTotal:na,attErr:files.err,conflicts:res&&res.c||0};
 }
 
 async function init(){
@@ -594,8 +714,12 @@ async function init(){
   document.addEventListener('click',e=>{
     const j=e.target.closest('[data-sync-join]');if(j){e.preventDefault();show('pairJoin');}
     const r=e.target.closest('[data-sync-recover]');if(r){e.preventDefault();show('recover');}
+    const f=e.target.closest('[data-act="pair-finish"]');if(f&&W&&W.contains(f)){e.preventDefault();finishJoin().catch(err=>setErr(err.message||String(err)));}
   });
-  document.addEventListener('input',e=>{if(S&&M.key&&(e.target.id==='bodyIn'||e.target.id==='titleIn'||e.target.id==='tagsIn'))later();});
+  /* toute sauvegarde du carnet (frappe, création, suppression, import…) et tout ajout/retrait de pièce jointe */
+  const prevLater=window.cloudLater;
+  window.cloudLater=function(){if(typeof prevLater==='function')prevLater();later();};
+  if(window.ATT&&ATT.on)ATT.on(k=>{if(k!=='merge'&&k!=='import'&&k!=='gist')later();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&M.key)syncNow('focus');});
 }
 
@@ -605,7 +729,7 @@ window.averseSync={
   configured:()=>!!(S&&S.token),unlocked:()=>!!M.key,
   state:()=>M.state,status:()=>{const s=$('cloudState');return s?s.textContent:'';},
   setUrl:u=>{if(!S)S=load()||{};S=S||{};S.url=String(u||'').replace(/\/$/,'');store();},
-  parsePair,pending:()=>M.state==='wait'
+  parsePair,pending:()=>M.state==='wait',migrate:doMigrate,lastSync:()=>M.at||0
 };
-if(TEST)window.averseSyncDebug={M,get S(){return S;},api,setMaster,exportMk,deviceUnwrap,show,close,view:()=>WS.view};
+if(TEST)window.averseSyncDebug={M,get S(){return S;},api,setMaster,exportMk,deviceUnwrap,show,close,view:()=>WS.view,sealAtt,openAtt,recoveryLookup,recoveryKey};
 })();

@@ -5,7 +5,7 @@ import * as auth from './auth.js';
 import * as sync from './sync.js';
 
 const AUTHLIMIT=(ip,route)=>rateLimit(ip+'|'+route, 20, 10*60*1000);
-const SYNCLIMIT=(ip)=>rateLimit(ip+'|sync', 90, 60*1000);
+const SYNCLIMIT=(ip)=>rateLimit(ip+'|sync', 300, 60*1000);
 
 async function route(req, env, ctx){
   const url=new URL(req.url);
@@ -28,6 +28,14 @@ async function route(req, env, ctx){
     if(!AUTHLIMIT(ip,'admin'))return withCors(err(429,'rate','Trop de requêtes, réessaie dans un moment.'));
     let body;try{body=await readJson(req);}catch(e){return withCors(err(e.status||400,e.code||'bad',e.message));}
     return withCors(await auth.adminInvites(env,req,body));
+  }
+
+  /* pièces jointes : corps binaire, lu par sync.putBlob (pas de JSON) */
+  if(path==='/sync/blob'&&(req.method==='PUT'||req.method==='GET')){
+    const sess=await auth.readSession(env,req);
+    if(!sess)return withCors(err(401,'auth','Connecte-toi.'));
+    if(!SYNCLIMIT(clientIp(req)))return withCors(err(429,'rate','Trop de requêtes, réessaie dans un moment.'));
+    return withCors(req.method==='PUT'?await sync.putBlob(env,sess,req,url):await sync.getBlob(env,sess,url));
   }
 
   let body={};
@@ -74,12 +82,9 @@ async function route(req, env, ctx){
     if(!AUTHLIMIT(ip,'pair'))return withCors(err(429,'rate','Trop de tentatives, réessaie plus tard.'));
     return withCors(await auth.pairJoin(env,body));
   }
-  if(path==='/pair/status'&&req.method==='POST'){
-    return withCors(await auth.pairStatus(env,body));
-  }
   if(path==='/pair/ticket'&&req.method==='POST'){
     if(!AUTHLIMIT(ip,'pair'))return withCors(err(429,'rate','Trop de tentatives, réessaie plus tard.'));
-    return withCors(await auth.pairEnrollTicket(env,body.pairId));
+    return withCors(await auth.pairEnrollTicket(env,body));
   }
 
   /* ----- routes authentifiées ----- */
@@ -102,6 +107,7 @@ async function route(req, env, ctx){
   if(path==='/sync/wraps'&&(req.method==='GET'||req.method==='POST'))return withCors(await sync.getWraps(env,sess));
   if(path==='/pair/begin'&&req.method==='POST')return withCors(await auth.pairBegin(env,sess));
   if(path==='/pair/publish'&&req.method==='POST')return withCors(await auth.pairPublish(env,sess,body));
+  if(path==='/pair/status'&&req.method==='POST')return withCors(await auth.pairStatus(env,sess,body));
   if(path==='/pair/done'&&req.method==='POST')return withCors(await auth.pairDone(env,sess,body));
 
   return withCors(err(404,'not_found','Route inconnue.'));

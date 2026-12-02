@@ -341,6 +341,24 @@ async function recover(token,gistId,codeText,password,name){
   CS={gistId,token,slotId:slot.id,credId:pk.credId,prfSalt:pk.prfSalt,name,base:null,version:null,etag:null,hash:'',remote:'',lock:false,at:0};
   await writeVault(v);await keepKey(dk);return gone;
 }
+/* v31 : migration vers la nouvelle synchro — LIT l'ancien coffre sans rien y écrire.
+   Avec le code de secours (+ jeton), ou directement si l'ancienne synchro est active et déverrouillée ici
+   (ou mot de passe + passkey de cet appareil si elle est verrouillée). */
+async function migrateRead(o){
+  o=o||{};
+  const token=String(o.token||(CS&&CS.token)||'').trim();if(!token)throw E('auth','jeton GitHub manquant');
+  let gistId=String(o.gistId||'').trim().replace(/^.*gist\.github\.com\/(?:[^/]+\/)?/,'')||(CS&&CS.gistId)||'';
+  if(!gistId){const l=await findVaults(token);if(!l.length)throw E('404','aucun carnet AVERSE sur ce compte GitHub');
+    l.sort((a,b)=>String(b.updated).localeCompare(String(a.updated)));gistId=l[0].id;}
+  const {v}=await freshVault(token,gistId);
+  let key;
+  if(o.code){let dk;try{dk=await VAULT.openRecovery(v,o.code);}catch(e){throw E('rec','code de secours incorrect');}key=await VAULT.dkKey(dk);dk.fill(0);}
+  else if(CS&&gistId===CS.gistId&&M.key)key=M.key;
+  else if(CS&&gistId===CS.gistId&&o.password){const u=await fullUnlock(o.password);key=await VAULT.dkKey(u.dk);u.dk.fill(0);}
+  else throw E('rec','code de secours nécessaire');
+  let data;try{data=await VAULT.openData(v,key);}catch(e){throw E('key','impossible de déchiffrer ce carnet');}
+  return{data,gistId,ctx:{gh:(m,p,b,op)=>gh(m,p,b,Object.assign({},op||{},{token})),raw:rawText,key}};
+}
 async function removeDevice(id){const {v}=await freshVault();v.slots=v.slots.filter(s=>s.id!==id);await writeVault(v);if(id===CS.slotId)await removedHere();}
 async function disableHere(){clearInterval(M.poll);clearTimeout(M.t);CS=null;store();await forgetKey();M.vault=null;ui('off');}
 
@@ -535,7 +553,8 @@ async function init(){
 window.cloudLater=later;
 const ready0=init();
 window.cloudSync={state:()=>M.state,status:()=>{const s=$('cloudState');return s?s.textContent:'';},sync,open:openPanel,openToken,ready:()=>ready0,
-  configured:()=>!!CS,unlocked:()=>!!M.key,parsePair,pending,lastSync:()=>CS&&CS.at||0};
+  configured:()=>!!CS,unlocked:()=>!!M.key,parsePair,pending,lastSync:()=>CS&&CS.at||0,
+  migrateRead,stopHere:disableHere};   // v31 : migration vers la nouvelle synchro
 if(TEST)window.cloudDebug={                                // tests.html seulement : faux GitHub, fausses passkeys, réglages rapides
   setFetch:f=>{fetchFn=f;},setCreds:c=>{creds=()=>c;},setIter:n=>{ITER=n;},setAuthRetry:n=>{AUTH_RETRY=+n||0;},setTimes:(poll,push,max,focus)=>{POLL=poll;PUSH_DELAY=push;if(max)MAX_WAIT=max;if(focus!=null)FOCUS_MIN=focus;if(CS&&M.key)watch();},prepare,lastChance,
   M,get CS(){return CS;},show,close,view:()=>WS.view,reset:async()=>{await disableHere();close();},reload:async()=>{CS=load();M.key=null;M.vault=null;await init();},

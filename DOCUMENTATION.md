@@ -160,7 +160,7 @@ Sur un écran étroit (environ 820 px et moins), les colonnes s’empilent, les 
 
 ### Pièces jointes, photo, dessin
 
-Tu peux joindre une image ou un PDF (bouton **+ Joindre**, glisser-déposer ou coller). Limites : 5 Mo par pièce (après compression), 50 Mo au total, 200 pièces. Les photos peuvent être compressées (réglage activé par défaut). Les fichiers restent sur l’appareil ; s’il y a une synchro, ils partent chiffrés vers le serveur (dans le quota de 200 Mo). Un lien de partage de note **n’inclut pas** les pièces jointes.
+Tu peux joindre une image ou un PDF (bouton **+ Joindre**, glisser-déposer ou coller). Limites : 5 Mo par pièce (après compression), 50 Mo au total, 200 pièces. Les photos peuvent être compressées (réglage activé par défaut). Les fichiers restent sur l’appareil ; s’il y a une synchro, ils partent chiffrés vers le serveur (dans le quota de 50 Mo par personne, notes comprises). Un lien de partage de note **n’inclut pas** les pièces jointes.
 
 **photo** (accueil ou carnet) : prendre ou choisir une image, lire le texte sur l’appareil (français + anglais), et en faire une note, avec la photo jointe si tu le veux. « Mettre au propre » par l’IA est optionnel : rien ne part sans un clic, et seulement le texte lu, jamais l’image.
 
@@ -247,9 +247,9 @@ Les polices (Big Shoulders Display et JetBrains Mono) sont servies par le site, 
 
 ## Synchro et sécurité
 
-La synchro est **facultative**. Sans elle, tes notes restent uniquement sur l’appareil, et l’appli marche toujours hors ligne. Quand elle est active, tes notes voyagent **déjà chiffrées** vers un petit serveur à toi (un Cloudflare Worker). Le serveur ne voit que des blobs opaques, un numéro de version et une date — pas tes titres, pas tes textes.
+La synchro est **facultative**. Sans elle, tes notes restent uniquement sur l’appareil, et l’appli marche toujours hors ligne. Quand elle est active, tes notes voyagent **déjà chiffrées** vers un petit serveur à toi (un Cloudflare Worker). Le serveur ne voit que des blobs opaques, un numéro de version, une date et une taille — pas tes titres, pas tes textes, pas tes fichiers.
 
-Chaque compte a droit à **200 Mo**. Un code d’invitation à usage unique est obligatoire pour créer un compte (c’est toi, l’admin, qui les crées).
+Chaque compte a droit à **50 Mo** (notes + pièces jointes, chiffrées). Au-delà, l’envoi s’arrête avec le message « Espace plein : 50 Mo par compte » ; tes notes restent sur l’appareil. L’espace utilisé s’affiche dans **Synchro** (« 1,2 Mo / 50,0 Mo »). Un code d’invitation à usage unique est obligatoire pour créer un compte (c’est toi, l’admin, qui les crées).
 
 ### Mise en route
 
@@ -258,11 +258,19 @@ Chaque compte a droit à **200 Mo**. Un code d’invitation à usage unique est 
 3. **Créer un compte avec un code d’invitation**, puis enregistre une **passkey** (empreinte, visage ou code PIN).
 4. Écris tout de suite le **code de secours** quelque part de sûr. Il n’est montré qu’une fois en clair. C’est lui qui te permet de retrouver tes notes si tu perds tes passkeys.
 
+**Les 3 notes d’exemple** (Bienvenue, Liens, Graphe) d’un carnet neuf ne sont jamais envoyées tant que tu ne les modifies pas. Quand un nouvel appareil se connecte à un compte qui a déjà des notes, il retire ses propres exemples non modifiés (sans marqueur de suppression) : ils ne se mélangent pas à tes vraies notes. Un exemple que tu as modifié devient une note normale et part avec les autres.
+
 Pour te reconnecter plus tard : **Se connecter avec une passkey**.
 
 ### Ajouter un appareil (QR)
 
-Sur un appareil déjà connecté : **Synchro → Ajouter un appareil (QR)**. Un QR et un texte s’affichent (valables quelques minutes). Sur le nouvel appareil : **Synchro → J’ai un QR d’appairage**, scanne ou colle le code. Les deux écrans montrent un **court code à confirmer** : s’il est identique, valide. Le nouvel appareil enregistre ensuite sa propre passkey. La clé maître traverse l’échange (clés éphémères ECDH) ; le serveur ne la voit que chiffrée.
+Sur un appareil déjà connecté : **Synchro → Ajouter un appareil (QR)**. Un QR et un texte (`AVERSEPAIR:…`) s’affichent, valables **5 minutes**. Sur le nouvel appareil : scanne le QR avec l’appareil photo (il ouvre le carnet directement), ou **Synchro → J’ai un QR d’appairage** et colle le texte.
+
+1. Les deux écrans montrent un **code à 6 chiffres** (par exemple `179 095`). Compare-les.
+2. S’ils sont identiques : **C’est le même code** sur l’appareil déjà connecté.
+3. Puis **Continuer** sur le nouvel appareil, qui enregistre sa propre passkey. Il reçoit ensuite toutes les notes et les pièces jointes. Ses notes d’exemple non modifiées disparaissent.
+
+Sécurité : les deux appareils font un échange de clés éphémère (ECDH P-256) ; la clé maître passe chiffrée par le secret partagé, le serveur ne la voit jamais en clair. Le code à 6 chiffres dépend des deux clés publiques : si quelqu’un s’interposait, les codes seraient différents. Un seul appareil peut rejoindre un appairage ; seul cet appareil (qui a reçu un secret au moment de rejoindre) peut récupérer la clé, une seule fois. Quelqu’un qui aurait seulement photographié le QR ne peut donc rien en faire.
 
 ### Comment ça marche
 
@@ -274,7 +282,9 @@ Une **clé maître** tirée au hasard chiffre chaque note (AES-256-GCM) avant l�
 
 **PRF, en pratique (2026) :** l’API est présente dans Chrome / Edge 133+, Firefox 139+ et Safari 18+. Il faut aussi que le système et la passkey suivent : macOS 15+ et iOS 18+ (iCloud Keychain), Windows 11 après la mise à jour de février 2026 (Chrome 147+ / Firefox 148+), Android surtout via Chrome. Un appareil sans PRF reste utilisable (clé locale + QR + code de secours).
 
-L’envoi est **différé** après la frappe, et se relance à l’ouverture, au retour sur l’onglet, et de temps en temps. La synchro est **par note** (version + date) : on ne récupère que ce qui a changé. En cas d’édition des deux côtés, les deux versions sont gardées, l’ancienne en copie avec le tag « conflit » (comme pour le fichier lié). Les suppressions sont des marqueurs. Les pièces jointes partent aussi chiffrées, dans la limite des 200 Mo.
+L’envoi est **différé** (environ 2 secondes après la dernière modification), et la synchro se relance à l’ouverture, au retour sur l’onglet et toutes les 5 minutes. Ouvrir ou relire une note ne déclenche aucune requête. La synchro est **par note** : chaque note a sa version, donnée par le serveur. On ne récupère que ce qui a changé depuis la dernière fois, dans l’ordre où le serveur l’a reçu (une note écrite hors ligne hier et envoyée aujourd’hui arrive donc bien), par pages. En cas d’édition des deux côtés, les deux versions sont gardées, l’ancienne en copie avec le tag « conflit » (comme pour le fichier lié). Les suppressions sont des marqueurs. Les modèles de note voyagent aussi.
+
+Les **pièces jointes** partent chiffrées (5 Mo maximum chacune, comme dans le carnet), une par requête, et sont écrites dans le stockage local des autres appareils dès la synchro suivante : elles s’affichent même hors ligne ensuite. Supprimer une pièce jointe la retire aussi des autres appareils et libère la place sur le serveur. Les clés d’IA, elles, ne sont **pas** synchronisées par ce serveur (elles restent sur chaque appareil).
 
 ### Perte de passkey
 
@@ -290,11 +300,16 @@ L’envoi est **différé** après la frappe, et se relance à l’ouverture, au
 2. Donne le code (il ressemble à `AVERSE-…`, une seule utilisation, 14 jours par défaut).
 3. La personne ouvre **Synchro**, indique l’adresse du serveur, crée son compte avec ce code, et écrit son propre code de secours.
 
-Chaque personne a son propre compte, isolé, et son propre quota de 200 Mo.
+Chaque personne a son propre compte, isolé, et son propre quota de 50 Mo.
 
 ### Importer depuis GitHub (ancienne synchro)
 
-L’ancienne synchro par **Gist secret** n’apparaît plus à l’ouverture de Synchro. Si tu avais déjà un coffre GitHub : connecte d’abord le nouveau serveur, puis **Importer depuis GitHub**. Déverrouille l’ancien Gist (jeton + mot de passe ou code de secours comme avant) : les notes arrivent dans le carnet local, puis **Synchroniser maintenant** les envoie vers le nouveau serveur. L’ancien code Gist reste dans l’appli le temps de cette migration.
+L’ancienne synchro par **Gist secret** n’apparaît plus à l’ouverture de Synchro. Pour récupérer ton ancien carnet : **Synchro → Importer depuis GitHub** (depuis l’écran d’accueil, ou une fois connecté au nouveau serveur — c’est mieux, l’import part alors tout de suite sur le serveur).
+
+- **Cas habituel** : colle ton **jeton GitHub** (droit « gist ») et le **code de secours de l’ancienne synchro** (32 caractères). L’adresse du Gist est facultative : le carnet AVERSE de ton compte GitHub est retrouvé tout seul.
+- Si l’ancienne synchro est encore **active et déverrouillée** sur ce navigateur, il n’y a rien à saisir. Si elle est verrouillée, son mot de passe (avec la passkey de cet appareil) suffit aussi. Le mot de passe seul, sur un autre appareil, ne suffit pas : c’était déjà le cas avant.
+
+L’import ramène les notes, les suppressions, les modèles, la liste des pièces jointes **et leurs fichiers** (lus dans le 2ᵉ Gist), et les clés d’IA (gardées sur cet appareil). Le résumé dit combien de notes et de pièces jointes sont arrivées. Le Gist n’est **ni modifié ni supprimé** : l’import ne fait que des lectures. Si l’ancienne synchro était active ici, elle est arrêtée sur cet appareil après l’import (pour n’avoir qu’une synchro). Tu pourras supprimer les Gists toi-même sur GitHub quand tout est bien arrivé. L’ancien code Gist reste dans l’appli le temps de cette migration.
 
 ### Autre synchro : un fichier
 
@@ -314,7 +329,7 @@ On utilise **D1** (base SQL de Cloudflare) pour les comptes, les sessions et les
 - Durable Objects existent aussi en gratuit (SQLite), plus complexes sans bénéfice ici
 - **R2 a un palier gratuit (10 Go) mais exige un abonnement et un moyen de paiement** (« Complete the checkout flow ») — [R2 get started](https://developers.cloudflare.com/r2/get-started/), [changelog 25 nov. 2026](https://developers.cloudflare.com/changelog/post/2026-11-25-activate-pay-as-you-go-cli-mcp/)
 
-Avec plusieurs proches à 200 Mo, une seule base Free (500 Mo) peut devenir juste. Dans ce cas, tu pourras passer au plan Workers Paid (environ 5 $/mois, carte requise : 10 Go par base) ou répartir sur plusieurs bases. Pour toi et un ou deux proches qui n’utilisent pas tout le quota, le gratuit suffit souvent.
+Avec 50 Mo par personne, une base Free (500 Mo) tient jusqu’à une dizaine de comptes pleins (environ 9, en gardant de la marge). Au-delà, tu pourras passer au plan Workers Paid (environ 5 $/mois, carte requise : 10 Go par base) ou répartir sur plusieurs bases. Pour toi et un ou deux proches qui n’utilisent pas tout le quota, le gratuit suffit souvent.
 
 Le plan Workers Free n’exige pas de carte pour créer un compte et utiliser Workers + D1.
 
@@ -345,13 +360,22 @@ Dans AVERSE (carnet), mets `http://127.0.0.1:8788` comme adresse du serveur.
 
 N’envoie jamais tes secrets dans le dépôt. Le fichier `.dev.vars` est ignoré par Git.
 
+### Ce que fait le serveur, et ses garde-fous
+
+- Routes : `/auth/*` (inscription par invitation, connexion, code de secours, enrôlement d’une passkey), `/pair/*` (appairage QR), `/sync/pull`, `/sync/push`, `/sync/blob` (pièces jointes, en binaire), `/me`, `/admin/invites` (protégée par `INVITE_SECRET`).
+- Chaque requête de synchro est liée à la session : un compte ne peut ni lire ni écrire les éléments d’un autre (tests d’isolation).
+- Le numéro de version de chaque note est décidé par le serveur ; écraser une note sans connaître sa dernière version renvoie un conflit (jamais d’écrasement silencieux).
+- Défis WebAuthn à usage unique (5 minutes), sessions de 7 jours révocables (Se déconnecter), invitations à usage unique, réponses identiques pour un code inconnu (pas d’énumération), taille des requêtes bornée (2 Mo en JSON, 5,4 Mo par pièce jointe), débit limité par adresse IP.
+- Budget Cloudflare gratuit : au plus **50 requêtes D1 par appel** (un `batch` compte pour une) ; un envoi groupe 20 notes au maximum et une page de pull fait 2 requêtes quelle que soit sa taille.
+
+
 ## Intelligence artificielle
 
 Rien n’est activé par défaut. Deux parties indépendantes.
 
 **Recherche par le sens (locale).** Un modèle multilingue français-anglais (`multilingual-e5-small`) se télécharge une seule fois, seulement quand tu cliques **Activer** (environ 155 Mo, à faire en Wi-Fi). Il tourne dans le navigateur, dans un Worker. Rien de tes notes ne sort. Il sert à retrouver des notes par le sens, à proposer des **Notes liées**, et à préparer « demander à mes notes ». **Désactiver et supprimer le modèle** vide ce téléchargement, sans toucher aux notes.
 
-**Assistant, avec ta clé.** Fournisseurs prévus : Groq (proposé par défaut pour une installation neuve), Google Gemini, Mistral, OpenRouter, ou un service compatible OpenAI (adresse en https, ou localhost). Chaque clé est chiffrée sur l’appareil, et voyage dans le coffre de la synchro si elle est active. Elle n’est jamais mise dans la Sauvegarde. Elle n’est envoyée qu’au fournisseur choisi.
+**Assistant, avec ta clé.** Fournisseurs prévus : Groq (proposé par défaut pour une installation neuve), Google Gemini, Mistral, OpenRouter, ou un service compatible OpenAI (adresse en https, ou localhost). Chaque clé est chiffrée sur l’appareil. L’ancienne synchro Gist la faisait voyager dans son coffre ; la nouvelle synchro (serveur) ne l’envoie pas : configure-la sur chaque appareil (l’import depuis GitHub la récupère une fois). Elle n’est jamais mise dans la Sauvegarde. Elle n’est envoyée qu’au fournisseur choisi.
 
 Fonctions : résumer une note, flashcards, expliquer ou écrire une regex, expliquer un JSON, reformuler / corriger, « demander à mes notes » (les extraits sont choisis sur l’appareil, et **seuls eux** partent). Avant chaque envoi, une fenêtre montre où part le texte et le texte exact ; aucun appel sans ton clic.
 
@@ -397,6 +421,7 @@ Le lien **stockage** (pied de page, menu ⋯ du carnet, ou la palette Ctrl+K) ou
 
 - `averse` : fichier lié (synchro par fichier) et clé de synchro non exportable
 - `averse-att` : contenu des pièces jointes
+- `averse-sync` : clé maître de la nouvelle synchro, enveloppée par une clé d’appareil non extractible
 - `averse-ai` : vecteurs des notes et clé d’appareil pour l’IA
 
 **Caches :** `averse-v31` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
@@ -450,7 +475,7 @@ Puis ouvre [http://localhost:8000](http://localhost:8000).
 
 ## Tests
 
-Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **237** tests dans `tests.html`, plus les tests du Worker (`cd server && npm test`). Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
+Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **238** tests dans `tests.html`, plus 16 tests du Worker (`cd server && npm test`) et un test de bout en bout de la synchro (`server/e2e/sync.e2e.mjs`, 38 vérifications, contre le Worker local). Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
 
 `tests.html?only=Graphe` ne lance que les tests dont le nom contient ce mot. On peut enchaîner plusieurs mots avec `|`.
 

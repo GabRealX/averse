@@ -2,7 +2,8 @@
 CREATE TABLE accounts (
   id TEXT PRIMARY KEY,
   created INTEGER NOT NULL,
-  used_bytes INTEGER NOT NULL DEFAULT 0
+  used_bytes INTEGER NOT NULL DEFAULT 0,
+  seq INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE invites (
@@ -50,10 +51,11 @@ CREATE TABLE items (
   deleted INTEGER NOT NULL DEFAULT 0,
   size INTEGER NOT NULL DEFAULT 0,
   nchunks INTEGER NOT NULL DEFAULT 0,
+  seq INTEGER NOT NULL DEFAULT 0,      -- ordre d'écriture côté serveur (pull incrémental), jamais l'heure du client
   PRIMARY KEY (account_id, id),
   FOREIGN KEY (account_id) REFERENCES accounts(id)
 );
-CREATE INDEX idx_items_updated ON items(account_id, updated);
+CREATE INDEX idx_items_seq ON items(account_id, seq);
 
 CREATE TABLE chunks (
   account_id TEXT NOT NULL,
@@ -83,5 +85,5 @@ CREATE TABLE pairings (
   a_pub TEXT,
   b_pub TEXT,
   wrap BLOB,
-  enroll TEXT
+  join_hash TEXT                      -- hash du secret remis au seul appareil qui a rejoint
 );

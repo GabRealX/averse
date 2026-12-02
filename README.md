@@ -24,6 +24,6 @@ Ensuite, tu peux l’ouvrir sans réseau. Quand une nouvelle version est prête,
 
 ## Tes données restent à toi
 
-Tout est gardé sur ton appareil. Rien n’est envoyé ailleurs, sauf si tu le demandes : une synchro optionnelle, chiffrée de bout en bout, vers un petit serveur à toi (passkey, QR pour un nouvel appareil, et un code de secours à écrire sur papier), ou une clé d’IA que tu configures toi-même.
+Tout est gardé sur ton appareil. Rien n’est envoyé ailleurs, sauf si tu le demandes : une synchro optionnelle, chiffrée de bout en bout, vers un petit serveur à toi (50 Mo par personne, passkey, QR pour un nouvel appareil, code de secours à écrire sur papier, import de l’ancienne synchro GitHub), ou une clé d’IA que tu configures toi-même.
 
 Le détail complet (chaque outil, le carnet, les raccourcis, la synchro, l’IA, les tests, comment publier une mise à jour) est dans [DOCUMENTATION.md](DOCUMENTATION.md).

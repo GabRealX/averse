@@ -3,3 +3,5 @@ server/.wrangler/
 server/.dev.vars
 server/dist/
 *.log
+
+e2e-shots/

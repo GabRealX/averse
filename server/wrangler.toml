@@ -13,7 +13,7 @@ migrations_dir = "migrations"
 
 [vars]
 ALLOWED_ORIGINS = "https://gabrealx.github.io,http://localhost,http://127.0.0.1"
-QUOTA_BYTES = "209715200"
+QUOTA_BYTES = "52428800"   # 50 Mo par compte
 
 # Secrets (INVITE_SECRET, SESSION_SECRET) : fichier .dev.vars en local,
 # `wrangler secret put` uniquement le jour du déploiement.

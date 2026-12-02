@@ -61,7 +61,7 @@ export function corsHeaders(origin, env){
   const h={'vary':'Origin','x-content-type-options':'nosniff'};
   if(allow){
     h['access-control-allow-origin']=allow;
-    h['access-control-allow-methods']='GET,POST,OPTIONS';
+    h['access-control-allow-methods']='GET,POST,PUT,OPTIONS';
     h['access-control-allow-headers']='Authorization,Content-Type';
     h['access-control-max-age']='86400';
   }
@@ -70,7 +70,8 @@ export function corsHeaders(origin, env){
 export function rpIdFromOrigin(origin){
   try{return new URL(origin).hostname;}catch(e){return 'localhost';}
 }
-export function quotaBytes(env){const n=parseInt(env.QUOTA_BYTES||'209715200',10);return isFinite(n)&&n>0?n:209715200;}
+export const DEFAULT_QUOTA=50*1024*1024; /* 50 Mo par compte */
+export function quotaBytes(env){const n=parseInt(env.QUOTA_BYTES||String(DEFAULT_QUOTA),10);return isFinite(n)&&n>0?n:DEFAULT_QUOTA;}
 
 /* Limitation du débit en mémoire d'isolat (s'efface au redémarrage : suffisant en local, et un filet en prod). */
 const buckets=new Map();
@@ -86,7 +87,7 @@ export function clientIp(req){
   return req.headers.get('cf-connecting-ip')||req.headers.get('x-forwarded-for')||'local';
 }
 
-export const MAX_BODY=1_500_000; /* ~1,5 Mo par requête */
+export const MAX_BODY=2_000_000; /* ~2 Mo par requête JSON (les pièces jointes passent en binaire par /sync/blob) */
 export async function readJson(req){
   const len=parseInt(req.headers.get('content-length')||'0',10);
   if(len>MAX_BODY)throw Object.assign(new Error('too large'),{status:413,code:'too_large'});
