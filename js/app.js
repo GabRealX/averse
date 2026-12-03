@@ -97,7 +97,9 @@ function renderHome(){
   blocks.innerHTML=html;blocks.hidden=false;
 }
 function renderOthers(){
-  $('othersGroups').innerHTML=NOXE.cats.filter(c=>!NOXE.main.includes(c[0])).map(([k,name])=>group(name,NOXE.tools.filter(t=>t.cat===k))).join('');
+  /* v33 : TOUTES les familles. Depuis v13 l'accueil ne liste plus Fichiers / Dev / Notes (seulement Récents et Favoris),
+     mais cette page excluait encore NOXE.main : ces outils n'étaient plus visibles nulle part, sauf par la recherche. */
+  $('othersGroups').innerHTML=NOXE.cats.map(([k,name])=>[name,NOXE.tools.filter(t=>t.cat===k)]).filter(([,ts])=>ts.length).map(([name,ts])=>group(name,ts)).join('');
 }
 document.addEventListener('click',e=>{
   const st=e.target.closest('[data-star]');
@@ -291,7 +293,7 @@ if(params.has('share')||params.has('open')){
 let routing=false;
 function show(v){
   homeV.hidden=v!=='home';othersV.hidden=v!=='autres';
-  document.title=v==='autres'?'Autres outils — AVERSE':'AVERSE';
+  document.title=v==='autres'?'Tous les outils — AVERSE':'AVERSE';
   if(v==='home'){if(q.value)drawResults();else renderHome();
     setTimeout(()=>{if(NOXE.current())return;if(q.value)q.focus({preventScroll:true});},0);}   // v13 : pas de focus auto (évite le clavier sur téléphone)
   if(v==='autres')renderOthers();

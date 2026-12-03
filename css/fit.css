@@ -1,0 +1,67 @@
+/* fit.css — v33 : petits écrans et barres du navigateur (Safari iPhone : barres en haut ET en bas).
+   Chargé en dernier sur chaque page. Principe :
+   - hauteur utile = 100dvh (la partie VRAIMENT visible), repli 100vh ; 100vh seul est trop grand sur iPhone
+     (il compte la place des barres de Safari) : c'est ce qui cachait « Sauvegarder tout » / « Restaurer » ;
+   - marges env(safe-area-inset-*) (encoche, barre d'accueil) — nécessite viewport-fit=cover dans la balise viewport ;
+   - toute fenêtre défile à l'intérieur, sa rangée de boutons reste collée en bas ;
+   - les grilles « libellé | champ » passent en une colonne sous 480 px ;
+   - les longs mots / liens / ![image](att:…) reviennent à la ligne au lieu de déborder.
+   js/fit.js ajuste en plus la hauteur des petits menus à la place réellement disponible (au-dessus ou au-dessous). */
+:root{--vh:100vh;--sa-t:env(safe-area-inset-top,0px);--sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px);--sa-r:env(safe-area-inset-right,0px)}
+@supports (height:100dvh){:root{--vh:100dvh}}
+
+/* fenêtres */
+.ctx-ov,.keys-ov{padding:max(12px,var(--sa-t)) max(12px,var(--sa-r)) max(12px,var(--sa-b)) max(12px,var(--sa-l));overscroll-behavior:contain}
+.ctx-ov>.ctx-dlg,.ctx-ov>form,.ctx-ov>.keys-box,.keys-ov>.keys-box{
+  max-height:calc(var(--vh) - 24px - var(--sa-t) - var(--sa-b));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  max-width:100%;min-width:0;box-sizing:border-box;scroll-padding-bottom:96px}   /* un champ amené à l'écran ne finit pas sous la rangée de boutons collée */
+/* rangée de boutons d'une fenêtre : collée en bas pendant le défilement */
+.ctx-dlg>.ctx-db:last-child,.ctx-dlg>.cw-b:last-child{position:sticky;bottom:-20px;z-index:2;background:var(--panel);margin:12px -20px -20px;padding:12px 20px 20px;border-top:1px solid var(--line)}
+.ai-dlg>.ctx-db:last-child{bottom:-16px;margin:12px -16px -16px;padding:12px 16px 16px}
+@media(min-width:561px){.ai-dlg>.ctx-db:last-child{bottom:-20px;margin:12px -20px -20px;padding:12px 20px 20px}}
+.ctx-db,.cw-b{flex-wrap:wrap;gap:8px}
+
+/* petits menus */
+.more-menu,.ed-more-menu,.new-menu,.att-pop,.btn-pop,.send-menu,.ctx{max-height:calc(var(--vh) - 16px - var(--sa-t) - var(--sa-b));overflow-y:auto;overscroll-behavior:contain;max-width:calc(100vw - 16px);box-sizing:border-box}
+@media(max-width:820px){.more-menu{max-height:calc(var(--vh) - var(--bar,56px) - 16px - var(--sa-b))}}
+
+/* champs et grilles */
+.ctx-dlg input[type=checkbox],.ctx-dlg input[type=radio],.cw input[type=checkbox]{width:auto;flex:0 0 auto}
+.ctx-dlg select,.ctx-dlg input,.ctx-dlg textarea{max-width:100%;min-width:0}
+.ai-grid,.ctx-info{grid-template-columns:auto minmax(0,1fr)}
+.ai-grid>select,.ai-grid>input,.ctx-info>*{min-width:0;max-width:100%}
+.ai-grid>select{width:100%}   /* un <select> aux options longues ne force plus la largeur (WebKit) */
+.ai-chk{align-items:flex-start}.ai-chk input{margin-top:3px}
+.ai-chk small{display:block}
+.ai-row>span:last-child{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:480px){
+  .ai-grid,.ctx-info{grid-template-columns:minmax(0,1fr)}
+  .ai-row{flex-direction:column;align-items:stretch}
+  .ai-row>span:last-child{justify-content:flex-end}
+  .st-row{grid-template-columns:minmax(0,1fr) auto}
+  .ctx-db .btn,.cw-b .btn{flex:1 1 auto}
+}
+
+/* texte de l'éditeur et de l'aperçu : retour à la ligne même dans un mot très long */
+.write textarea,#bodyIn{overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap}
+.rendered,.rendered p,.rendered li,.rendered a,.rendered td,.rendered blockquote,.att-l,.att-l *{overflow-wrap:anywhere}
+.rendered img,.rendered svg,.rendered video{max-width:100%;height:auto}
+.rendered table{display:block;max-width:100%;overflow-x:auto}
+
+/* carnet sur téléphone : la liste fermée est vraiment cachée (plus de boutons « fantômes » hors écran au clavier) */
+@media(max-width:820px){
+  .side{transition:transform .25s,visibility .25s}
+  .side:not(.open){visibility:hidden}
+}
+
+/* barre du haut de l'accueil : sur une seule ligne jusqu'à 320 px (sinon elle passe sur 2 lignes et cache le haut des outils) */
+@media(max-width:420px){
+  :root[data-doux] .nav-links{font-size:.74rem;gap:0}
+  :root[data-doux] .nav-links a{padding:0 7px}
+}
+@media(max-width:360px){
+  .nav-in{flex-wrap:nowrap;padding-left:max(10px,var(--sa-l));padding-right:max(10px,var(--sa-r))}
+  .nav-links{flex-wrap:nowrap}
+  :root[data-doux] .nav-links{font-size:.7rem}
+  :root[data-doux] .nav-links a{padding:0 5px}
+}

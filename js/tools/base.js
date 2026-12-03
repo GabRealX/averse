@@ -19,8 +19,8 @@
 const NOXE={
   tools:[],
   /* familles, dans l'ordre d'affichage : [clé, nom] */
-  cats:[['fichiers','Fichiers'],['dev','Dev'],['notes','Notes'],['reseau','Réseau'],['elec','Électronique'],['texte','Texte & dates'],['memo','Mémo']],
-  main:['fichiers','dev','notes'],                           // familles de l'accueil ; les autres vont dans « Autres outils »
+  cats:[['fichiers','Fichiers & images'],['dev','Dev'],['notes','Notes'],['reseau','Réseau'],['elec','Électronique'],['texte','Texte & dates'],['memo','Mémo']],
+  main:['fichiers','dev','notes'],                           // familles principales (recherche, collage) ; depuis v33, « Autres outils » (#/autres) liste TOUTES les familles
   register:t=>NOXE.tools.push(t)
 };
 

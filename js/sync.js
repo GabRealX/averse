@@ -144,7 +144,8 @@ async function setMaster(raw){
 function ui(state,detail){
   M.state=state;if(detail!=null)M.err=detail;
   const st=$('cloudState');if(!st)return;
-  const lab={off:'',busy:'Synchro…',ok:'Synchronisé',err:detail||'Synchro en erreur',wait:'En attente d\'envoi',lock:'Synchro verrouillée'};
+  const lab={off:'',busy:'Synchro…',ok:'Synchronisé',err:detail||'Synchro en erreur',wait:'En attente d\'envoi',lock:'Synchro verrouillée',
+    offline:(S&&M.key&&dirty())?'Hors ligne · envoi en attente':'Hors ligne'};   // v33 : pas d'erreur rouge quand le réseau manque
   st.hidden=!state||state==='off';
   st.textContent=lab[state]||detail||'';
   st.title='Synchro AVERSE'+(S&&S.accountId?' — compte '+S.accountId.slice(0,8):'');
@@ -468,6 +469,11 @@ async function finishJoin(){
 function localDeleted(){try{return (JSON.parse(localStorage.getItem('noxe-notes')||'{}').deleted)||{};}catch(e){return{};}}
 const isSeed=n=>!!(window.notesApi&&notesApi.isSeed&&notesApi.isSeed(n));
 function tplPayload(){if(typeof TPL==='undefined'||!TPL.payload)return null;const t=TPL.payload();return t&&(Object.keys(t.items||{}).length||Object.keys(t.deleted||{}).length)?t:null;}
+/* v33 : réglages IA (fournisseur, modèle, clés, langue, confirmation) : un objet chiffré « settings-ai » (type meta) */
+const AI_ID='settings-ai',AI_AAD='averse-sync|meta|'+AI_ID;
+function aiPayload(){try{return window.AI&&AI.syncAll?AI.syncAll():null;}catch(e){return null;}}
+async function aiIn(o){if(!o||!window.AI||!AI.syncAllReceive)return;try{await AI.ready;}catch(e){}AI.syncAllReceive(o);
+  const cur=aiPayload();if(cur&&JSON.stringify(cur)===JSON.stringify(o))S.base._aih=fnv(JSON.stringify(cur));}
 function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193);}return(h>>>0).toString(36)+'.'+s.length;}
 
 /* pièce jointe : iv(12) || AES-GCM( longueur(4) || méta JSON || octets du fichier ) — binaire, une seule passe */
@@ -497,6 +503,7 @@ async function applyConflicts(list){
   for(const c of list){
     S.base['_rev_'+c.id]=c.server.rev;
     if(c.kind==='tpl'){if(c.server.blob)try{tpl=await openJson(M.key,c.server.blob,'averse-sync|tpl|'+c.id);}catch(e){}S.base._tplh='';continue;}
+    if(c.kind==='meta'&&c.id===AI_ID){S.base._aih='';if(c.server.blob)try{await aiIn(await openJson(M.key,c.server.blob,AI_AAD));}catch(e){}S.base._aih='';continue;}
     if(c.kind!=='note')continue;
     if(c.server.deleted){deleted[c.id]=c.server.updated;S.base['_del_'+c.id]=1;continue;}
     try{notes[c.id]=await openJson(M.key,c.server.blob,'averse-sync|note|'+c.id);}catch(e){}
@@ -524,6 +531,8 @@ async function pushDirty(){
   }
   const tp=tplPayload();
   if(tp){const h=fnv(JSON.stringify(tp));if(base._tplh!==h)items.push({tplh:h,it:{id:'templates',kind:'tpl',updated:Date.now(),blob:await sealJson(M.key,tp,'averse-sync|tpl|templates'),baseRev:base['_rev_templates']}});}
+  const ai=aiPayload();
+  if(ai){const h=fnv(JSON.stringify(ai));if(base._aih!==h)items.push({aih:h,it:{id:AI_ID,kind:'meta',updated:Date.now(),blob:await sealJson(M.key,ai,AI_AAD),baseRev:base['_rev_'+AI_ID]}});}
   const ap=window.ATT&&ATT.payload&&ATT.payload();
   if(ap)for(const id of Object.keys(ap.deleted||{})){
     if(ap.items[id]||base['_attdel_'+id])continue;
@@ -544,6 +553,7 @@ async function pushDirty(){
       if(x.n)base[x.n.id]=x.n.updated||0;
       if(x.del)base['_del_'+x.del]=1;
       if(x.tplh)base._tplh=x.tplh;
+      if(x.aih)base._aih=x.aih;
       if(x.attdel)base['_attdel_'+x.attdel]=1;
     });
     if(r.conflicts&&r.conflicts.length)conf=conf.concat(r.conflicts);
@@ -572,7 +582,7 @@ async function pushDirty(){
 
 async function pullSince(){
   const base=S.base||(S.base={}),first=!S.cursor;
-  const notes={},deleted={};let tpl=null,gotNotes=0,more=true,pages=0;
+  const notes={},deleted={};let tpl=null,gotNotes=0,more=true,pages=0,ai=null;
   const atts=[];
   while(more&&pages<50){
     const r=await api('/sync/pull',{since:S.cursor||0});pages++;
@@ -582,6 +592,7 @@ async function pullSince(){
         if(it.deleted){deleted[it.id]=it.updated;delete notes[it.id];}
         else if(it.blob){try{notes[it.id]=await openJson(M.key,it.blob,'averse-sync|note|'+it.id);gotNotes++;}catch(e){continue;}}
       }else if(it.kind==='tpl'&&it.blob){try{tpl=await openJson(M.key,it.blob,'averse-sync|tpl|'+it.id);}catch(e){continue;}}
+      else if(it.kind==='meta'&&it.id===AI_ID&&it.blob){try{ai=await openJson(M.key,it.blob,AI_AAD);}catch(e){continue;}}
       else if(it.kind==='att')atts.push(it);
       base['_rev_'+it.id]=it.rev;
     }
@@ -598,6 +609,7 @@ async function pullSince(){
   Object.keys(notes).forEach(id=>{base[id]=notes[id].updated||0;});
   Object.keys(deleted).forEach(id=>{base['_del_'+id]=1;});
   if(tpl)base._tplh=fnv(JSON.stringify(tplPayload()||{}));
+  if(ai)await aiIn(ai);
   store();
   /* pièces jointes : la liste vient du pull, le contenu par GET /sync/blob, écrit dans le stockage local (IndexedDB) */
   if(window.ATT&&atts.length){
@@ -623,9 +635,11 @@ async function pullSince(){
 async function syncNow(why){
   if(!S||!S.token||!M.key)return;
   if(M.busy){M.again=true;return M.run;}
+  if(navigator.onLine===false){ui('offline');return;}   // v33 : on attend l'événement « online »
   M.busy=true;ui('busy');
   M.run=(async()=>{
     try{
+      if(window.AI&&AI.ready)try{await AI.ready;}catch(e){}   // v33 : clés IA déchiffrées avant de comparer / envoyer
       await pullSince();
       const p=await pushDirty();
       if(p.conflicts)await pushDirty();          // version fusionnée renvoyée
@@ -633,6 +647,7 @@ async function syncNow(why){
       M.at=Date.now();ui('ok');
     }catch(e){
       if(e.status===401){S.token=null;store();ui('lock','Session expirée : reconnecte-toi');}
+      else if(navigator.onLine===false||(e instanceof TypeError&&!e.status))ui('offline');   // réseau coupé : on réessaiera
       else ui('err',e.code==='quota'?e.message:(e.message||String(e)));
     }finally{
       M.busy=false;
@@ -647,6 +662,7 @@ function dirty(){
   for(const n of Object.values(all)){if(isSeed(n)&&base['_rev_'+n.id]==null)continue;if(base[n.id]==null||(n.updated||0)>base[n.id])return true;}
   const del=localDeleted();for(const id of Object.keys(del))if(!base['_del_'+id]&&!all[id]&&base['_rev_'+id]!=null)return true;
   const tp=tplPayload();if(tp&&base._tplh!==fnv(JSON.stringify(tp)))return true;
+  const ai=aiPayload();if(ai&&base._aih!==fnv(JSON.stringify(ai)))return true;
   const ap=window.ATT&&ATT.payload&&ATT.payload();
   if(ap){for(const x of Object.values(ap.items||{}))if((base['_att_'+x.id]||0)<(x.updated||1))return true;
     for(const id of Object.keys(ap.deleted||{}))if(!ap.items[id]&&!base['_attdel_'+id]&&base['_rev_att-'+id]!=null)return true;}
@@ -657,7 +673,8 @@ function later(){
   if(!dirty())return;
   clearTimeout(M.t);
   M.t=setTimeout(()=>syncNow('edit'),PUSH_DELAY);
-  if(M.state!=='err'&&M.state!=='busy')ui('wait');
+  if(M.state==='offline'||navigator.onLine===false)ui('offline');
+  else if(M.state!=='err'&&M.state!=='busy')ui('wait');
 }
 function watch(){
   clearInterval(M.poll);
@@ -724,6 +741,9 @@ async function init(){
   window.cloudLater=function(){if(typeof prevLater==='function')prevLater();later();};
   if(window.ATT&&ATT.on)ATT.on(k=>{if(k!=='merge'&&k!=='import'&&k!=='gist')later();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&M.key)syncNow('focus');});
+  /* v33 : hors ligne, les changements restent en local (« envoi en attente ») et partent au retour du réseau */
+  window.addEventListener('offline',()=>{if(S&&M.key)ui('offline');});
+  window.addEventListener('online',()=>{if(S&&S.token&&M.key)syncNow('online');});
 }
 
 const ready0=init();
