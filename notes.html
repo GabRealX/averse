@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v5 : politique de sécurité (CSP). Cette page garde le jeton GitHub de la synchro : aucun script en ligne, aucun eval,
      et elle ne peut parler qu'à elle-même et à l'API GitHub. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.workers.dev https://api.github.com https://gist.githubusercontent.com https://generativelanguage.googleapis.com https://api.openai.com https://openrouter.ai https://api.mistral.ai https://api.groq.com http://localhost:* http://127.0.0.1:* https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -21,7 +21,9 @@
 <link rel="stylesheet" href="css/ai.css">
 <link rel="stylesheet" href="css/circuit.css">
 <link rel="stylesheet" href="css/doux.css">
+<link rel="stylesheet" href="css/fit.css">
 <script src="js/core.js"></script>
+<script src="js/fit.js"></script>
 <script src="js/wco.js"></script>
 <script src="js/theme.js"></script>
 <script src="js/accent.js"></script>

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v6 : lecture d'une note partagée. La note est chiffrée DANS le lien (après le #) : le serveur ne la reçoit jamais.
      CSP stricte : aucun script en ligne, aucun accès réseau (connect-src 'none'), aucun formulaire envoyé. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -21,7 +21,9 @@
 <link rel="stylesheet" href="css/share.css">
 <link rel="stylesheet" href="css/circuit.css">
 <link rel="stylesheet" href="css/doux.css">
+<link rel="stylesheet" href="css/fit.css">
 <script src="js/core.js"></script>
+<script src="js/fit.js"></script>
 <script src="js/wco.js"></script>
 <script src="js/theme.js"></script>
 <script src="js/accent.js"></script>

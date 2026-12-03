@@ -1,6 +1,6 @@
 /* ai.css — v7 : fenêtres IA, indicateur Glyph, notes liées. Que des variables : suit le thème et l'accent. */
 .glyph{display:block;flex:none;image-rendering:pixelated}
-.ai-dlg{width:min(620px,100%);max-height:calc(100vh - 40px);overflow:auto}
+.ai-dlg{width:min(620px,100%);max-height:calc(var(--vh,100vh) - 40px);overflow:auto}
 .ai-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 .ai-head .ctx-dt{margin:0 0 2px}
 .ai-sub{font-size:.68rem;color:var(--fg-faint)}
@@ -11,7 +11,7 @@
 .ai-warn.none{border-left-color:var(--bad)}
 .ai-warn details{margin-top:6px}.ai-warn summary{cursor:pointer;color:var(--fg)}
 .ai-pre{white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;background:var(--bg);border:1px solid var(--line);padding:8px;font-size:.7rem;font-family:var(--code);margin:6px 0 0}
-.ai-out{margin-top:14px;padding:12px;border:1px solid var(--line-2);max-height:46vh;overflow:auto;font-size:.82rem;line-height:1.6;color:var(--fg)}
+.ai-out{margin-top:14px;padding:12px;border:1px solid var(--line-2);max-height:calc(var(--vh,100vh)*0.46);overflow:auto;font-size:.82rem;line-height:1.6;color:var(--fg)}
 .ai-out li{margin-left:1.2em}.ai-out code{font-family:var(--code);background:rgba(var(--acc-rgb),.08);padding:0 3px}
 .ai-src{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;font-size:.72rem}.ai-src a{color:var(--fg-soft)}
 .ai-err{margin-top:10px;font-size:.76rem;color:var(--bad)}
@@ -47,7 +47,7 @@
 .aip-x:hover{color:var(--fg)}
 .aip-q{margin:0 0 6px;color:var(--fg-soft);font-size:.76rem}
 .aip-note{margin:4px 0;color:var(--fg-soft);font-size:.74rem}
-.ai-panel .ai-out{margin-top:6px;max-height:min(46vh,420px)}
+.ai-panel .ai-out{margin-top:6px;max-height:min(calc(var(--vh,100vh)*0.46),420px)}
 .ai-panel .ai-warn{margin-top:8px}
 .aip-a{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}
 .aip-a .btn{font-size:.66rem;letter-spacing:.06em;padding:8px 12px}
@@ -63,7 +63,7 @@
   .qbar-ai{min-width:44px;height:44px;padding:0 8px}
   .ai-panel{padding:12px;margin-left:0;margin-right:0}
   .aip-a{justify-content:stretch}.aip-a .btn{flex:1 1 auto}
-  .ai-panel .ai-out{max-height:52vh}
+  .ai-panel .ai-out{max-height:calc(var(--vh,100vh)*0.52)}
 }
 
 /* ===== v9 : Photo -> note (photo.js) ===== */
@@ -71,7 +71,7 @@
   background:transparent;border:1px solid var(--line);cursor:pointer;opacity:.8;font:inherit;font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-soft);overflow:visible}
 .qbar-ph:hover,.qbar-ph:focus-visible{border-color:var(--line-2);opacity:1;color:var(--fg)}
 .qbar-ph[hidden]{display:none}
-.ph-dlg{width:min(760px,100%);max-height:calc(100vh - 40px);overflow-y:auto}
+.ph-dlg{width:min(760px,100%);max-height:calc(var(--vh,100vh) - 40px);overflow-y:auto}
 .ph-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 .ph-head .ctx-dt{margin:0 0 2px}
 .ph-sub{font-size:.68rem;color:var(--fg-faint)}

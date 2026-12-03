@@ -1,6 +1,7 @@
 /* E2E synchro v31 contre le Worker LOCAL (wrangler dev) avec l'authentificateur WebAuthn virtuel de Chromium.
    Scénarios : compte + code de secours ; ajout d'un appareil par QR (pièce jointe + notes d'exemple) ;
-   PRF ; récupération par code de secours ; migration d'un faux Gist (GitHub simulé, lecture seule). */
+   PRF ; récupération par code de secours ; migration d'un faux Gist (GitHub simulé, lecture seule).
+   v33 : réglages IA (clé + réglages) chiffrés de A vers B, jamais en clair (trafic + D1 locale) ; hors ligne -> envoi en attente -> reprise. */
 import {chromium} from 'playwright-core';
 /* Réglages (variables d'environnement) :
    APP    = adresse du site AVERSE servi en local (dossier racine du dépôt), ex. http://localhost:8781/
@@ -15,6 +16,7 @@ const CHROME=process.env.CHROME||'/usr/bin/google-chrome';
 const SECRET=process.env.SECRET||'dev-invite-secret-local';
 mkdirSync(OUT,{recursive:true});
 const R={};
+const TRAFFIC=[];   // v33 : tout ce qui part vers / revient du serveur de synchro (pour prouver que la clé IA n'y est jamais en clair)
 const ok=(k,v,info)=>{R[k]=!!v;console.log((v?'OK   ':'FAIL ')+k+(info?'  '+(typeof info==='string'?info:JSON.stringify(info)):''));if(!v)throw new Error('échec : '+k+' '+JSON.stringify(info||''));};
 
 async function invite(){
@@ -35,6 +37,8 @@ async function device(name,prf){
   const page=await ctx.newPage();
   page.on('dialog',d=>d.dismiss().catch(()=>{}));
   page.on('pageerror',e=>console.log('['+name+'] pageerror',e.message));
+  page.on('request',r=>{if(r.url().startsWith(API)){const b=r.postDataBuffer();TRAFFIC.push(r.url()+' '+(b?b.toString('latin1'):''));}});
+  page.on('response',async r=>{if(r.url().startsWith(API)){try{TRAFFIC.push((await r.body()).toString('latin1'));}catch(e){}}});
   const a=await withAuth(ctx,page,prf);
   await page.goto(APP+'notes.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.averseSync&&window.notesApi&&window.ATT,{timeout:20000});
@@ -138,6 +142,45 @@ ok('B affiche l\'image de la pièce jointe dans la note',true);
 await B.page.waitForTimeout(2600);
 ok('ouvrir une note ne met pas la synchro « en attente d\'envoi »',await B.page.evaluate(()=>averseSync.state())==='ok',await B.page.evaluate(()=>averseSync.status()));
 await B.page.screenshot({path:OUT+'/appairage-B-note-et-image.png'});
+
+/* ================= v33 : réglages IA synchronisés (chiffrés avec la clé maître) ================= */
+const AIKEY='gsk_E2E_'+Math.random().toString(36).slice(2)+'_cleSecreteTest';
+await A.page.evaluate(async k=>{await AI.ready;AI.setPref('provider','mistral');AI.setPref('lang','en');AI.setPref('skipFree',true);await AI.setKey('mistral',k);},AIKEY);
+s=await sync(A.page);ok('synchro A (réglages IA)',s.state==='ok',s);
+srv=await serverItems(A.page);
+ok('serveur : un élément « settings-ai » (type meta)',srv.items.some(i=>i.id==='settings-ai'&&i.kind==='meta'),srv.items.map(i=>i.id+':'+i.kind));
+s=await sync(B.page);ok('synchro B (réglages IA)',s.state==='ok',s);
+let bAI=await B.page.evaluate(()=>{const c=AI.cfg(),p=AI.syncPart();return{prov:c.provider,lang:c.lang,skip:c.skipFree,key:p&&p.keys&&p.keys.mistral};});
+ok('B reçoit fournisseur, langue, case « ne plus demander » et la clé saisie sur A',bAI.prov==='mistral'&&bAI.lang==='en'&&bAI.skip===true&&bAI.key===AIKEY,Object.assign({},bAI,{key:bAI.key===AIKEY?'(identique)':'(différente : '+(bAI.key?'autre':'absente')+')'}));
+await B.page.reload({waitUntil:'domcontentloaded'});await B.page.waitForFunction(()=>window.AI&&window.averseSync,{timeout:20000});
+bAI=await B.page.evaluate(async()=>{await AI.ready;const p=AI.syncPart();return{key:p&&p.keys&&p.keys.mistral,has:AI.hasKey('mistral')};});
+ok('B : clé gardée (chiffrée sur l\'appareil) après rechargement',bAI.key===AIKEY&&bAI.has===true);
+ok('B : la clé est rangée chiffrée dans localStorage (pas en clair)',!(await B.page.evaluate(k=>JSON.stringify(localStorage).includes(k),AIKEY)));
+await B.page.waitForFunction(()=>averseSync.unlocked&&averseSync.unlocked(),{timeout:20000}).catch(()=>{});
+await B.page.evaluate(()=>AI.setPref('lang','fr'));await B.page.waitForTimeout(20);
+s=await sync(B.page);ok('synchro B (langue changée sur B)',s.state==='ok',s);
+s=await sync(A.page);
+const aLang=await A.page.evaluate(()=>AI.cfg().lang);
+ok('dernière modification gagne : la langue choisie sur B arrive sur A',aLang==='fr',aLang);
+await A.page.evaluate(()=>AI.setKey('mistral',''));await sync(A.page);await sync(B.page);
+ok('clé effacée sur A -> effacée sur B',await B.page.evaluate(()=>!AI.hasKey('mistral')));
+ok('la clé IA n\'apparaît JAMAIS en clair dans le trafic avec le serveur',TRAFFIC.length>10&&!TRAFFIC.some(t=>t.includes(AIKEY)),TRAFFIC.length+' échanges lus');
+{const fs=await import('node:fs'),path=await import('node:path');const dir=process.env.D1DIR||new URL('../.wrangler/state/v3/d1/miniflare-D1DatabaseObject',import.meta.url).pathname;   // D1 locale de `npm run dev`
+ const files=fs.readdirSync(dir).filter(f=>/\.sqlite(-wal|-shm)?$/.test(f));let found=false;
+ for(const f of files){const buf=fs.readFileSync(path.join(dir,f));if(buf.includes(AIKEY)||buf.includes(Buffer.from(AIKEY,'utf16le')))found=true;}
+ ok('base du serveur (D1 locale) : aucune trace de la clé en clair',files.length>0&&!found,files.length+' fichier(s) lus');}
+/* ================= v33 : hors ligne -> envoi en attente -> reprise ================= */
+await A.ctx.setOffline(true);
+await A.page.waitForFunction(()=>averseSync.state()==='offline',{timeout:5000}).catch(()=>{});
+await A.page.evaluate(()=>notesApi.create('Note hors ligne A','écrite sans réseau',['sync']));
+await A.page.waitForTimeout(2500);
+{const st=await A.page.evaluate(()=>({s:averseSync.state(),t:(document.getElementById('cloudState')||{}).textContent}));
+ ok('hors ligne : état propre « envoi en attente » (pas d\'erreur)',st.s==='offline'&&/envoi en attente/.test(st.t),st);}
+await A.page.screenshot({path:OUT+'/hors-ligne-A.png'});
+await A.ctx.setOffline(false);
+await A.page.waitForFunction(()=>averseSync.state()==='ok',{timeout:15000}).catch(()=>{});
+ok('retour du réseau : envoi automatique',await A.page.evaluate(()=>averseSync.state())==='ok',await A.page.evaluate(()=>averseSync.state()));
+s=await sync(B.page);ok('la note écrite hors ligne arrive sur B',(await titles(B.page)).includes('Note hors ligne A'),await titles(B.page));
 const prfB=await B.page.evaluate(()=>averseSyncDebug?averseSyncDebug.M.prf:null).catch(()=>null);
 /* PRF : la passkey de B a-t-elle enveloppé la clé ? on le vérifie en effaçant la copie locale puis en se reconnectant */
 const prfOk=await B.page.evaluate(async()=>{
@@ -150,12 +193,12 @@ await B.page.evaluate(()=>notesApi.create('Note appareil B','écrite sur B',['sy
 await B.page.waitForFunction(()=>averseSync.state()==='wait',{timeout:3000});
 await B.page.waitForFunction(()=>averseSync.state()==='ok',{timeout:10000});
 srv=await serverItems(B.page);
-ok('envoi automatique ~2 s après la modification (sans clic)',srv.items.filter(i=>i.kind==='note').length===2,srv.items.length);
+ok('envoi automatique ~2 s après la modification (sans clic)',srv.items.filter(i=>i.kind==='note').length===3,srv.items.length);
 s=await sync(A.page);
 ok('A reçoit la note créée sur B',(await titles(A.page)).includes('Note appareil B'));
 ok('A garde ses exemples (premier appareil, jamais envoyés)',(await titles(A.page)).filter(t=>/^(Bienvenue|Liens|Graphe)$/.test(t)).length===3);
 srv=await serverItems(B.page);
-ok('aucun exemple sur le serveur',srv.items.filter(i=>i.kind==='note').length===2,srv.items.length);
+ok('aucun exemple sur le serveur',srv.items.filter(i=>i.kind==='note').length===3,srv.items.length);
 
 /* conflit : la même note modifiée sur A et sur B avant synchro -> les deux versions gardées (conflict.js) */
 await A.page.evaluate(id=>{notesApi.open(id);const b=document.getElementById('bodyIn');b.value+='\nligne écrite sur A';b.dispatchEvent(new Event('input',{bubbles:true}));},att.note);

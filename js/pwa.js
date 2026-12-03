@@ -6,9 +6,26 @@
    la main tout de suite (pour ne pas couper une note en cours de frappe). */
 (function(){
 let ev=null;
-const show=on=>document.querySelectorAll('[data-install]').forEach(b=>{b.hidden=!on;});
+const show=on=>{document.querySelectorAll('[data-install]').forEach(b=>{b.hidden=!on;});
+  document.dispatchEvent(new CustomEvent('averse-install'));};   // v33 : Réglages met sa ligne « Installer l'app » à jour
+let done=false;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;show(true);});
-addEventListener('appinstalled',()=>{ev=null;show(false);toast('AVERSE est installée');});
+addEventListener('appinstalled',()=>{ev=null;done=true;show(false);toast('AVERSE est installée');});
+/* v33 : état de l'installation, pour la ligne « Installer l'app » des Réglages
+   installed : on tourne déjà en appli (écran d'accueil / fenêtre) -> rien à proposer
+   prompt    : Chrome / Edge / Android ont envoyé beforeinstallprompt -> vrai bouton
+   ios       : Safari iPhone / iPad n'a pas d'API -> on explique Partager -> Sur l'écran d'accueil
+   menu      : autre navigateur (ou événement pas encore reçu) -> on dit où chercher dans son menu */
+const mm=q=>!!(window.matchMedia&&matchMedia(q).matches);
+function state(){
+  if(done||navigator.standalone===true||mm('(display-mode: standalone)')||mm('(display-mode: window-controls-overlay)')||mm('(display-mode: fullscreen)')||mm('(display-mode: minimal-ui)'))return'installed';
+  if(ev)return'prompt';
+  const ua=navigator.userAgent||'';
+  if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1))return'ios';
+  return'menu';
+}
+async function prompt(){if(!ev)return false;const p=ev;ev=null;show(false);
+  try{p.prompt();const c=await p.userChoice;return !!(c&&c.outcome==='accepted');}catch(err){return false;}}
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-install]');if(!b)return;
   e.preventDefault();
@@ -16,7 +33,8 @@ document.addEventListener('click',async e=>{
   const p=ev;ev=null;show(false);
   try{p.prompt();await p.userChoice;}catch(err){}   // un événement ne sert qu'une fois ; le navigateur en renverra un si besoin
 });
-window.averseInstall={ready:()=>!!ev};
+window.averseInstall={ready:()=>!!ev,state,prompt,
+  _fake(e){ev=e;show(true);}};   // tests : simuler beforeinstallprompt
 
 /* ---------- nouvelle version (service worker) ---------- */
 const FLAG='averse-sw-reloaded';

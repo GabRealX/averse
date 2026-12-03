@@ -20,11 +20,12 @@ C’est une appli web : une fois ouverte dans le navigateur, tu peux l’ajouter
 - Sur ordinateur (Chrome ou Edge) : clique sur **Installer**, ou passe par le menu du navigateur
 - Sur Android : le bouton **Installer**, ou le menu du navigateur (« Ajouter à l’écran d’accueil »)
 - Sur iPhone ou iPad, dans Safari : bouton **Partager**, puis **Sur l’écran d’accueil**
+- Partout : **Réglages → Installer l’app** te guide (la ligne disparaît une fois l’appli installée)
 
-Ensuite, tu peux l’ouvrir sans réseau. Quand une nouvelle version est prête, un bandeau te propose de recharger.
+Après une première visite, tout marche sans réseau : l’accueil, le carnet, chaque outil, et les bibliothèques déjà utilisées (QR, PDF, lecture de texte d’une photo, formules). La synchro attend le retour du réseau. Quand une nouvelle version est prête, un bandeau te propose de recharger.
 
 ## Tes données restent à toi
 
-Tout est gardé sur ton appareil. Rien n’est envoyé ailleurs, sauf si tu le demandes : une synchro optionnelle, chiffrée de bout en bout, vers un petit serveur à toi (50 Mo par personne, passkey, QR pour un nouvel appareil, code de secours à écrire sur papier, import de l’ancienne synchro GitHub), ou une clé d’IA que tu configures toi-même.
+Tout est gardé sur ton appareil. Rien n’est envoyé ailleurs, sauf si tu le demandes : une synchro optionnelle, chiffrée de bout en bout, vers un petit serveur à toi (50 Mo par personne, passkey, QR pour un nouvel appareil, code de secours à écrire sur papier, import de l’ancienne synchro GitHub), ou une clé d’IA que tu configures toi-même (avec la synchro, la clé et les réglages de l’IA passent sur tes autres appareils, chiffrés de bout en bout).
 
 Le détail complet (chaque outil, le carnet, les raccourcis, la synchro, l’IA, les tests, comment publier une mise à jour) est dans [DOCUMENTATION.md](DOCUMENTATION.md).

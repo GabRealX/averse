@@ -26,7 +26,14 @@ Cette page décrit ce qui existe réellement dans le code aujourd’hui. Pour un
 
 ## Ouvrir et installer
 
-L’adresse de l’appli est [https://gabrealx.github.io/averse/](https://gabrealx.github.io/averse/). C’est une appli web installable (PWA) : le bouton **Installer** apparaît quand le navigateur le propose (Chrome, Edge, Android). Sur iPhone ou iPad, dans Safari, passe par **Partager** puis **Sur l’écran d’accueil**.
+L’adresse de l’appli est [https://gabrealx.github.io/averse/](https://gabrealx.github.io/averse/). C’est une appli web installable (PWA). Le plus simple : **Réglages → Installer l’app**.
+
+- Chrome, Edge, Android : la ligne ouvre directement la fenêtre d’installation du navigateur (événement `beforeinstallprompt`). Le petit bouton **Installer** de la barre apparaît aussi dans ce cas.
+- iPhone / iPad (Safari) : Safari n’a pas de bouton d’installation pour les sites. La ligne explique le geste : **Partager** (le carré avec une flèche) → **Sur l’écran d’accueil** → **Ajouter**.
+- Autre navigateur, ou installation pas encore proposée : la ligne dit où chercher dans le menu du navigateur. Firefox sur ordinateur ne sait pas installer, mais le site marche quand même hors ligne.
+- Déjà installée (ouverte depuis l’icône) : la ligne disparaît.
+
+Le manifeste (`manifest.json`) déclare l’affichage `standalone`, les icônes 192 et 512 px (normales et *maskable*), et `start_url` / `scope` relatifs (`./index.html`, `./`) : sur GitHub Pages ils valent `/averse/index.html` et `/averse/`.
 
 Une fois installée :
 
@@ -52,13 +59,13 @@ Chaque outil a une adresse (`index.html#/json`, `#/regex`, `#/pdfoutils`…) : o
 
 Les champs se souviennent de leur dernière valeur, sauf les mots de passe, les clés et les très gros textes. Les résultats ont un bouton copier. En haut de chaque outil, **→ Envoyer vers…** envoie le résultat vers un autre outil ; sa première ligne, **Carnet (nouvelle note)**, crée une note avec les entrées et les résultats. Dans un outil, l’action principale reste visible (ex. **Copier** pour JSON) ; les actions plus rares sont dans un petit **⋯**.
 
-Les familles moins utilisées (réseau, électronique, texte et dates, aide-mémoire) sont dans **Autres outils** (`#/autres`). Elles restent trouvables par la recherche.
+**Autres outils** (`#/autres`, page « Tous les outils ») liste **tous** les outils, rangés par famille : Fichiers & images en tête, puis Dev, Notes, Réseau, Électronique, Texte & dates, Mémo. Ils restent trouvables par la recherche. (v33 : jusqu’ici, cette page n’affichait que les 4 dernières familles. Depuis la v13, l’accueil ne montre plus que Récents et Favoris, si bien que les outils Fichiers, Dev et Notes n’étaient plus listés nulle part.)
 
 Pendant une attente d’IA, un petit indicateur animé (un X qui se transforme en « ? », puis en d’autres formes) s’affiche à côté du statut. Si le système demande moins d’animations, l’icône reste fixe.
 
 ## Les outils
 
-Les familles de l’accueil sont **Fichiers**, **Dev** et **Notes**. Les autres sont dans **Autres outils**.
+Tous les outils sont listés dans **Autres outils** (`#/autres`), par famille : **Fichiers & images**, **Dev**, **Notes**, **Réseau**, **Électronique**, **Texte & dates**, **Mémo**.
 
 ### Fichiers
 
@@ -255,6 +262,16 @@ Quelques surprises sans importance : le code Konami affiche des confettis ; tape
 
 Les polices (Big Shoulders Display et JetBrains Mono) sont servies par le site, en local, sans appel à Google Fonts.
 
+**Petits écrans (v33).** Sur un téléphone comme l’iPhone SE, les barres du navigateur (en haut et en bas sous Safari) mangent une partie de l’écran. Depuis la v33 (`css/fit.css`, `js/fit.js`) :
+
+- toutes les fenêtres et tous les menus se limitent à la hauteur **vraiment visible** (`100dvh`, repli `100vh`) moins les zones sûres (`env(safe-area-inset-*)`, encoche et barre d’accueil) ;
+- leur contenu défile, et la rangée de boutons du bas (Enregistrer, Fermer…) reste collée en bas, toujours visible ;
+- un menu ouvert (⋯ du carnet, pièces jointes, Envoyer vers…) est raccourci à la place qui reste sous lui, et défile ;
+- sous 480 px, les grilles libellé / champ passent sur une colonne (Réglages IA : la case à cocher garde son texte, les boutons passent à la ligne au lieu de se chevaucher) ;
+- un mot ou un lien très long (ex. `![image.webp](att:…)`) passe à la ligne dans l’éditeur et dans l’aperçu.
+
+Vérifié automatiquement à 375×667, 320×568 et 375×548 (iPhone SE avec les barres Safari) : aucun contrôle hors écran ou inatteignable, aucun chevauchement, pas de défilement horizontal.
+
 ## Synchro et sécurité
 
 La synchro est **facultative**. Sans elle, tes notes restent uniquement sur l’appareil, et l’appli marche toujours hors ligne. Quand elle est active, tes notes voyagent **déjà chiffrées** vers un petit serveur à toi (un Cloudflare Worker). Le serveur ne voit que des blobs opaques, un numéro de version, une date et une taille — pas tes titres, pas tes textes, pas tes fichiers.
@@ -294,7 +311,9 @@ Une **clé maître** tirée au hasard chiffre chaque note (AES-256-GCM) avant l�
 
 L’envoi est **différé** (environ 2 secondes après la dernière modification), et la synchro se relance à l’ouverture, au retour sur l’onglet et toutes les 5 minutes. Ouvrir ou relire une note ne déclenche aucune requête. La synchro est **par note** : chaque note a sa version, donnée par le serveur. On ne récupère que ce qui a changé depuis la dernière fois, dans l’ordre où le serveur l’a reçu (une note écrite hors ligne hier et envoyée aujourd’hui arrive donc bien), par pages. En cas d’édition des deux côtés, les deux versions sont gardées, l’ancienne en copie avec le tag « conflit » (comme pour le fichier lié). Les suppressions sont des marqueurs. Les modèles de note voyagent aussi.
 
-Les **pièces jointes** partent chiffrées (5 Mo maximum chacune, comme dans le carnet), une par requête, et sont écrites dans le stockage local des autres appareils dès la synchro suivante : elles s’affichent même hors ligne ensuite. Supprimer une pièce jointe la retire aussi des autres appareils et libère la place sur le serveur. Les clés d’IA, elles, ne sont **pas** synchronisées par ce serveur (elles restent sur chaque appareil).
+Les **pièces jointes** partent chiffrées (5 Mo maximum chacune, comme dans le carnet), une par requête, et sont écrites dans le stockage local des autres appareils dès la synchro suivante : elles s’affichent même hors ligne ensuite. Supprimer une pièce jointe la retire aussi des autres appareils et libère la place sur le serveur. **Réglages de l’IA (v33).** Les clés d’IA et les réglages de l’assistant (fournisseur, modèle choisi, adresse d’un service compatible, langue des réponses, case « ne plus demander ») voyagent aussi. Ils forment un seul élément `settings-ai` (type `meta`), **chiffré sur l’appareil avec la clé maître** comme une note : le serveur ne voit qu’un bloc illisible. La dernière modification gagne, séparément pour les clés et pour les réglages. Une saisie locale reste toujours plus récente que la dernière version reçue, même si les horloges des deux appareils sont décalées. Restent propres à chaque appareil : la recherche par le sens (modèle local) et son index, et une adresse `http://localhost…` (un service lancé sur ce PC ne veut rien dire sur le téléphone). Un réglage changé depuis l’accueil part à la prochaine synchro du carnet (au plus tard à son ouverture). Le serveur n’a pas changé pour ça.
+
+**Hors ligne.** Sans réseau, l’indicateur affiche **Hors ligne · envoi en attente** (pas d’erreur) ; tout reste enregistré sur l’appareil. Au retour du réseau, l’envoi part tout seul.
 
 ### Perte de passkey
 
@@ -385,7 +404,7 @@ Rien n’est activé par défaut. Deux parties indépendantes.
 
 **Recherche par le sens (locale).** Un modèle multilingue français-anglais (`multilingual-e5-small`) se télécharge une seule fois, seulement quand tu cliques **Activer** (environ 155 Mo, à faire en Wi-Fi). Il tourne dans le navigateur, dans un Worker. Rien de tes notes ne sort. Il sert à retrouver des notes par le sens, à proposer des **Notes liées**, et à préparer « demander à mes notes ». **Désactiver et supprimer le modèle** vide ce téléchargement, sans toucher aux notes.
 
-**Assistant, avec ta clé.** Fournisseurs prévus : Groq (proposé par défaut pour une installation neuve), Google Gemini, Mistral, OpenRouter, ou un service compatible OpenAI (adresse en https, ou localhost). Chaque clé est chiffrée sur l’appareil. L’ancienne synchro Gist la faisait voyager dans son coffre ; la nouvelle synchro (serveur) ne l’envoie pas : configure-la sur chaque appareil (l’import depuis GitHub la récupère une fois). Elle n’est jamais mise dans la Sauvegarde. Elle n’est envoyée qu’au fournisseur choisi.
+**Assistant, avec ta clé.** Fournisseurs prévus : Groq (proposé par défaut pour une installation neuve), Google Gemini, Mistral, OpenRouter, ou un service compatible OpenAI (adresse en https, ou localhost). Chaque clé est chiffrée sur l’appareil. Avec la synchro (v33), la clé et les réglages de l’assistant passent sur tes autres appareils, chiffrés de bout en bout avec la clé maître (voir [Synchro](#comment-ça-marche)). L’ancienne synchro Gist la faisait voyager dans son coffre. Elle n’est jamais mise dans la Sauvegarde. Elle n’est envoyée qu’au fournisseur choisi.
 
 Fonctions : résumer une note, flashcards, expliquer ou écrire une regex, expliquer un JSON, reformuler / corriger, « demander à mes notes » (les extraits sont choisis sur l’appareil, et **seuls eux** partent). Avant chaque envoi, une fenêtre montre où part le texte et le texte exact ; aucun appel sans ton clic.
 
@@ -395,15 +414,17 @@ La langue des réponses se règle (Auto, Français, English). L’interface rest
 
 ## Hors-ligne et cache
 
-Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v32`.
+Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v33`.
 
 - Les pages HTML sont d’abord cherchées sur le réseau (pour voir une nouvelle version tout de suite si tu es en ligne), et prises dans le cache si tu es hors ligne.
 - Le reste est d’abord pris dans le cache, puis mis à jour en arrière-plan.
 - L’OCR (~11 Mo), le moteur d’IA locale, KaTeX, la bibliothèque PDF et le QR code **ne sont pas** téléchargés à l’installation. Ils le sont à la première utilisation, dans des caches à part (`averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, plus `transformers-cache` pour le modèle), qui survivent aux mises à jour du site.
 
-Ce nom de cache (`averse-v32`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
+Ce nom de cache (`averse-v33`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
 
-À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v31` → `averse-v32`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
+À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v32` → `averse-v33`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
+
+**Ce qui marche sans réseau après une 1re visite (vérifié en v33, ordinateur et téléphone).** L’accueil, la page de tous les outils, chacun des 29 outils, le carnet, la page de partage, et les bibliothèques déjà utilisées une fois : QR code, PDF, OCR (avec sa langue), KaTeX. L’IA par clé, elle, a besoin du réseau. La recherche locale par le sens marche hors ligne si le modèle est déjà téléchargé.
 
 Quand un nouveau service worker est prêt (à l’ouverture, au retour sur l’onglet, ou environ toutes les 30 minutes), un bandeau **Nouvelle version disponible · Recharger** s’affiche. Recharger enregistre d’abord une note en cours de frappe, puis active le nouveau service worker et recharge la page, une seule fois. GitHub Pages peut aussi garder un court instant l’ancien `sw.js`.
 
@@ -434,7 +455,7 @@ AVERSE ne supprime que ses propres caches (ceux dont le nom commence par `averse
 - `averse-sync` : clé maître de la nouvelle synchro, enveloppée par une clé d’appareil non extractible
 - `averse-ai` : vecteurs des notes et clé d’appareil pour l’IA
 
-**Caches :** `averse-v32` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
+**Caches :** `averse-v33` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
 
 La Sauvegarde complète reprend notes, pièces jointes, favoris, récents, champs d’outils (sans secrets), thème, couleur, pluie et modèles. Elle ne reprend pas le jeton GitHub, les clés d’IA, ni les réglages de la synchro.
 
@@ -486,7 +507,7 @@ Puis ouvre [http://localhost:8000](http://localhost:8000).
 
 ## Tests
 
-Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **238** tests dans `tests.html`, plus 16 tests du Worker (`cd server && npm test`) et un test de bout en bout de la synchro (`server/e2e/sync.e2e.mjs`, 38 vérifications, contre le Worker local). Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
+Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **254** tests dans `tests.html`, plus 16 tests du Worker (`cd server && npm test`) et un test de bout en bout de la synchro (`server/e2e/sync.e2e.mjs`, 52 vérifications contre le Worker local : depuis la v33, aussi les réglages IA chiffrés de A vers B, et l’envoi en attente hors ligne puis repris). Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
 
 `tests.html?only=Graphe` ne lance que les tests dont le nom contient ce mot. On peut enchaîner plusieurs mots avec `|`.
 

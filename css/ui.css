@@ -34,7 +34,7 @@
 .btn.danger{border-color:var(--bad)}
 
 /* aide des raccourcis (?) */
-.keys-box{background:var(--panel);border:1px solid var(--line-2);padding:22px 24px;width:min(560px,100%);max-height:86vh;overflow:auto;font-family:var(--mono)}
+.keys-box{background:var(--panel);border:1px solid var(--line-2);padding:22px 24px;width:min(560px,100%);max-height:calc(var(--vh,100vh)*0.86);overflow:auto;font-family:var(--mono)}
 .keys-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .keys-head h2{font-family:var(--mono);font-size:.9rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;margin:0;color:var(--fg)}
 .keys-x{background:transparent;border:1px solid var(--line-2);color:var(--fg);width:32px;height:32px;cursor:pointer}
@@ -75,7 +75,7 @@
 .acc-dlg .ctx-db button[type=submit]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 
 /* ===== v6 : modèles de note (notes-tpl.js) et partage (share.js) ===== */
-.tpl-dlg,.share-dlg{width:min(560px,100%);max-height:calc(100vh - 40px);overflow-y:auto}
+.tpl-dlg,.share-dlg{width:min(560px,100%);max-height:calc(var(--vh,100vh) - 40px);overflow-y:auto}
 .tpl-b{background:transparent;border:1px solid var(--line-2);color:var(--fg-soft);font-family:var(--mono);font-size:.64rem;letter-spacing:.08em;
   text-transform:uppercase;padding:7px 11px;cursor:pointer;transition:color .2s,border-color .2s}
 .tpl-b:hover,.tpl-b:focus-visible{color:var(--fg);border-color:var(--fg-soft)}
@@ -165,7 +165,7 @@ html[data-theme="encre"] .sh-info.warn{color:#7a4d0c}
 }
 
 /* v16 : panneau Stockage */
-.st-dlg{width:min(520px,100%);max-height:86vh;overflow:auto;padding:20px 22px}
+.st-dlg{width:min(520px,100%);max-height:calc(var(--vh,100vh)*0.86);overflow:auto;padding:20px 22px}
 .st-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .st-head .ctx-dt{margin:0}
 .st-lead,.st-hint,.st-wait{font-size:.8rem;line-height:1.6;color:var(--fg-soft);margin:0 0 12px}
@@ -187,10 +187,10 @@ html[data-theme="encre"] .sh-info.warn{color:#7a4d0c}
 .mdi-dups{display:flex;flex-direction:column;gap:4px;margin:8px 0 12px;font-size:.8rem;color:var(--fg-soft)}
 .mdi-dups label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;width:auto}
 .mdi-dups input[type=radio]{width:20px;height:20px;padding:0;flex:none;margin:0;accent-color:var(--fg);border:0;background:none}
-.mdi-list{margin:0 0 12px;padding-left:1.2em;font-size:.76rem;color:var(--fg-soft);max-height:20vh;overflow:auto}
+.mdi-list{margin:0 0 12px;padding-left:1.2em;font-size:.76rem;color:var(--fg-soft);max-height:calc(var(--vh,100vh)*0.2);overflow:auto}
 
 /* v32 : Réglages (js/settings.js) */
-.set-dlg{width:min(440px,100%);max-height:calc(100vh - 40px);overflow:auto}
+.set-dlg{width:min(440px,100%);max-height:calc(var(--vh,100vh) - 40px);overflow:auto}
 .set-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .set-head .ctx-dt{margin:0;font-size:.95rem}
 .set-x{min-width:44px;min-height:44px;background:transparent;border:1px solid var(--line-2);color:var(--fg-soft);cursor:pointer;font:inherit}
@@ -204,3 +204,4 @@ html[data-theme="encre"] .sh-info.warn{color:#7a4d0c}
 .set-row small{color:var(--fg-faint);font-size:.68rem;text-align:right}
 .set-row:hover,.set-row:focus-visible,.set-th:hover{border-color:var(--fg-soft)}
 .set-dlg .acc-l{margin:16px 0 8px}
+.set-help{margin:-2px 0 8px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:.74rem;line-height:1.5;color:var(--fg-soft)}   /* v33 : aide d'installation */

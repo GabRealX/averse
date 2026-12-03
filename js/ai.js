@@ -42,9 +42,18 @@ function readCfg(){const c=getLS(CFG,{})||{};return{provider:PROV[c.provider]?c.
   base:typeof c.base==='string'&&okBase(c.base)?c.base:'',local:c.local===true,
   lang:['fr','en'].includes(c.lang)?c.lang:'auto',             // v8 : langue des réponses (Auto = celle de la question / de la note)
   skipFree:c.skipFree===true,                                   // v8 : « ne plus demander » pour les questions LIBRES (jamais pour les extraits de notes)
-  idx:typeof c.idx==='string'?c.idx:''};}                       // v8 : version de l'index des vecteurs (modèle utilisé)
+  idx:typeof c.idx==='string'?c.idx:'',
+  sat:+c.sat>0?+c.sat:0};}                                     // v33 : date de la dernière modif des réglages synchronisés                       // v8 : version de l'index des vecteurs (modèle utilisé)
 let cfg=readCfg();
-const saveCfg=()=>setLS(CFG,cfg);
+/* v33 : réglages qui voyagent avec la synchro (fournisseur, modèles, adresse, langue, case « ne plus demander »).
+   « local » (recherche par le sens) et « idx » restent propres à l'appareil (le modèle de 155 Mo n'est pas forcément voulu partout). */
+const SYNC_F=['provider','model','base','lang','skipFree'];
+const isLocalBase=u=>/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(u||'');
+/* une adresse localhost (ex. Ollama sur le PC) ne veut rien dire sur un autre appareil : elle n'est pas envoyée (null = « inchangé ») */
+const cfgPart=()=>{const o={};SYNC_F.forEach(k=>{o[k]=cfg[k];});if(isLocalBase(o.base))o.base=null;return o;};
+let cfgH=JSON.stringify(cfgPart());
+const syncLater=()=>{if(window.averseSync&&averseSync.later)try{averseSync.later();}catch(e){}};
+const saveCfg=()=>{const h=JSON.stringify(cfgPart());if(h!==cfgH){cfgH=h;cfg.sat=Math.max(Date.now(),(+cfg.sat||0)+1);setLS(CFG,cfg);syncLater();}else setLS(CFG,cfg);};
 const model=()=>cfg.model[cfg.provider]||PROV[cfg.provider].model;
 const base=()=>(cfg.provider==='openai'&&cfg.base?cfg.base:PROV[cfg.provider].base).replace(/\/+$/,'');
 const host=()=>{try{return new URL(base()).host;}catch(e){return'?';}};
@@ -75,15 +84,32 @@ async function storeKeys(push,keys,at){
   if(push&&window.cloudLater)cloudLater();                   // synchro Gist (chiffrée) si elle est active
 }
 async function setKey(p,k){await ready;if(!PROV[p])return false;if(k&&!okKey(k))return false;
-  const nk=Object.assign({},KEYS),at=Date.now();if(k)nk[p]=k;else delete nk[p];
+  const nk=Object.assign({},KEYS),at=Math.max(Date.now(),(+KAT||0)+1);   // v33 : une saisie locale gagne même si l'autre appareil avance
+  if(k)nk[p]=k;else delete nk[p];
   await storeKeys(false,nk,at);KEYS=nk;KAT=at;                 // en mémoire seulement une fois enregistrée (chiffrée)
-  if(window.cloudLater)cloudLater();return true;}
+  if(window.cloudLater)cloudLater();syncLater();return true;}
 const hasKey=p=>!!KEYS[p||cfg.provider];
 /* pour la synchro (notes.js -> notesApi.payload, puis chiffré par cloud.js) */
 function syncPart(){if(!KAT)return null;const keys={};Object.keys(KEYS).sort().forEach(p=>{keys[p]=KEYS[p];});return{at:KAT,keys};}
 function syncReceive(r){if(!r||typeof r!=='object'||!(+r.at>KAT))return;
   const keys={};for(const p in PROV)if(r.keys&&okKey(r.keys[p]))keys[p]=r.keys[p];
   KEYS=keys;KAT=+r.at;storeKeys(false).catch(()=>{});}
+/* v33 : synchro v31 (js/sync.js) — un seul objet {v, keys:{at,keys}, cfg:{at,…}}, chiffré par sync.js avec la clé maître
+   (comme les notes : le serveur ne voit qu'un bloc illisible). Dernière modification gagne, séparément pour les clés et les réglages. */
+let isReady=false;ready.then(()=>{isReady=true;});
+function syncAll(){if(!isReady)return null;const k=syncPart(),c=cfg.sat?Object.assign({at:cfg.sat},cfgPart()):null;
+  if(!k&&!c)return null;return{v:1,keys:k,cfg:c};}
+function syncAllReceive(p){if(!isReady||!p||typeof p!=='object')return false;let ch=false;
+  if(p.keys&&typeof p.keys==='object'&&+p.keys.at>KAT){syncReceive(p.keys);ch=true;}
+  const c=p.cfg;
+  if(c&&typeof c==='object'&&+c.at>(cfg.sat||0)){
+    if(PROV[c.provider])cfg.provider=c.provider;
+    if(c.model&&typeof c.model==='object')Object.keys(PROV).forEach(k=>{cfg.model[k]=String(c.model[k]||'').replace(/[^\w.:\/-]/g,'').slice(0,80);});
+    if(c.base!==null&&!isLocalBase(cfg.base))cfg.base=typeof c.base==='string'&&(c.base===''||okBase(c.base))&&!isLocalBase(c.base)?c.base:'';   // une adresse localhost reste propre à l'appareil
+    cfg.lang=['fr','en'].includes(c.lang)?c.lang:'auto';cfg.skipFree=c.skipFree===true;
+    cfg.sat=+c.at;cfgH=JSON.stringify(cfgPart());setLS(CFG,cfg);ch=true;}
+  if(ch)try{document.dispatchEvent(new CustomEvent('averse-ai-sync'));}catch(e){}
+  return ch;}
 
 /* ---------- B) appel du fournisseur (streaming) ---------- */
 let armed=false;                     // mis à true UNIQUEMENT par un clic sur « Envoyer » (voir dialogue) ; consommé par send()
@@ -705,7 +731,7 @@ if(typeof NOXE!=='undefined'&&NOXE.cmds)NOXE.cmds.push(
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ai-settings]');if(b){e.preventDefault();settings();}});
 
 return{PROV,MODELS,thinkFor,online,OfflineError,prepare,prewarm,t,uiLang,errMsg,streamView,warmed:()=>warmed,related,semPairs,plain,passages,timing:()=>Object.assign({},TIME),qCache:()=>QC.size,_vecs:()=>VEC,_nn:()=>nnStats(),_qvec:q=>qvec(q),embedQ:q=>qvec(q),
-  TASKS,run,settings,ready,hasKey,fire,sysFor,setPref,askPayload,md,host,model,provider:()=>PROV[cfg.provider],IDX,rel:relOf,setKey,syncPart,syncReceive,embed,enableLocal,disableLocal,indexNotes,similarTo,search,retrieve,ctxItems,
+  TASKS,run,settings,ready,hasKey,fire,sysFor,setPref,askPayload,md,host,model,provider:()=>PROV[cfg.provider],IDX,rel:relOf,setKey,syncPart,syncReceive,syncAll,syncAllReceive,embed,enableLocal,disableLocal,indexNotes,similarTo,search,retrieve,ctxItems,
   cfg:()=>JSON.parse(JSON.stringify(cfg)),local:()=>cfg.local,state:()=>E.state,stats,
   set workerFactory(f){workerFactory=f;},onState(f){E.subs.add(f);return()=>E.subs.delete(f);},isOpen:()=>!!OPEN,close:()=>OPEN&&OPEN.close(),
   forget:async ids=>{for(const id of ids){VEC.delete(id);try{await idb('vec','readwrite',s=>s.delete(id));}catch(e){}}}};   // tests : retire des vecteurs précis
