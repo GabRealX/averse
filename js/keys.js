@@ -16,11 +16,11 @@ const page=$('q')?'index':$('bodyIn')?'notes':'autre';
 const tool=()=>typeof NOXE!=='undefined'&&NOXE.current&&NOXE.current();
 
 const LIST={
-  index:[['Partout',[['/','aller à la recherche'],['?','cette aide'],[C+'|K','recherche (même dans un champ)'],[C+'|J','panneau de notes'],['clic droit','copier, envoyer, ajouter au carnet'],['Maj|clic droit','menu habituel du navigateur'],['Échap','revenir en arrière']]],
+  index:[['Partout',[['/','aller à la recherche'],['?','cette aide'],[C+'|K','recherche (même dans un champ)'],[C+'|J','panneau de notes'],[C+'|Espace','tiroir Contenu (notes, images, PDF)'],['clic droit','copier, envoyer, ajouter au carnet'],['Maj|clic droit','menu habituel du navigateur'],['Échap','revenir en arrière']]],
          ['Dans un outil',[[C+'|Entrée','lancer / recalculer'],[C+'|Maj|C','copier le résultat'],['-> Envoyer vers…','passer le résultat à un autre outil'],['Échap','retour à la recherche']]],
          ['Accueil',[['^|v','choisir un outil'],['Entrée','ouvrir'],[C+'|V','coller : AVERSE devine l\'outil']]]],
-  notes:[['Carnet',[['/','chercher dans les notes'],['^|v','choisir une note (depuis la recherche)'],['Entrée','ouvrir la note'],[C+'|Maj|L','mode lecture / édition'],[C+'|K','recherche globale (outils, notes, mémo)'],['?','cette aide'],['clic droit','copier, envoyer vers un outil…'],['Échap','retour à l\'accueil (hors champ)']]]],
-  autre:[['Partout',[['/','aller à la recherche'],[C+'|K','recherche globale'],['?','cette aide'],[C+'|J','panneau de notes'],['Échap','retour à l\'accueil']]]]
+  notes:[['Carnet',[['/','chercher dans les notes'],['^|v','choisir une note (depuis la recherche)'],['Entrée','ouvrir la note'],[C+'|Maj|L','mode lecture / édition'],[C+'|Espace','tiroir Contenu (notes, images, PDF)'],[C+'|K','recherche globale (outils, notes, mémo)'],['?','cette aide'],['clic droit','copier, envoyer vers un outil…'],['Échap','retour à l\'accueil (hors champ)']]]],
+  autre:[['Partout',[['/','aller à la recherche'],[C+'|K','recherche globale'],['?','cette aide'],[C+'|J','panneau de notes'],[C+'|Espace','tiroir Contenu'],['Échap','retour à l\'accueil']]]]
 };
 
 let box=null,before=null;

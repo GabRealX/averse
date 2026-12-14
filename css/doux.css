@@ -219,3 +219,25 @@
 :root[data-doux] .toast{background:var(--pop);color:var(--on-pop)}
 :root[data-theme="encre"] .side{background:rgba(255,250,241,.45)}
 :root[data-doux] .set-th[aria-checked="true"]{border-color:var(--pop);box-shadow:inset 0 0 0 1px var(--pop)}
+/* tiroir Contenu : arrondi (G1). Hors data-doux les coins restent carrés (none). */
+:root[data-doux] .cdraw{border-radius:var(--r-l) var(--r-l) 0 0}
+:root[data-doux] .cd-card,
+:root[data-doux] .cd-side button,
+:root[data-doux] .cd-thumb,
+:root[data-doux] .cd-pv,
+:root[data-doux] .cd-q,
+:root[data-doux] .cd-sort select,
+:root[data-doux] .cd-x,
+:root[data-doux] .nav-cd{border-radius:var(--r-s)}
+@supports (corner-shape:squircle){
+  /* G2 : la courbe se raccorde au côté, comme le reste des styles doux */
+  :root[data-doux] .cdraw,
+  :root[data-doux] .cd-card,
+  :root[data-doux] .cd-side button,
+  :root[data-doux] .cd-thumb,
+  :root[data-doux] .cd-pv,
+  :root[data-doux] .cd-q,
+  :root[data-doux] .cd-sort select,
+  :root[data-doux] .cd-x,
+  :root[data-doux] .nav-cd{corner-shape:squircle}
+}
