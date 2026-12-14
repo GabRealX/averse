@@ -11,7 +11,7 @@ Ouvre-la ici : [https://gabrealx.github.io/averse/](https://gabrealx.github.io/a
 - Formater du JSON, tester une regex, créer un QR code, calculer un réseau ou un circuit
 - Écrire des notes, les relier, y joindre des fichiers ou un dessin, les partager par un lien chiffré
 - Poser une question à une IA, si tu le souhaites, y compris à partir de tes notes
-- Choisir ton style dans **Réglages** : Nuit chaude (par défaut), Papier encre (clair) ou Classique (l’ancien look)
+- Choisir ton style dans **Réglages** : Nuit chaude (par défaut), Papier encre (clair) ou Classique (l’ancien look). La couleur et les coins (carrés, arrondi, ou continu) se règlent par-dessus, dans Apparence.
 
 ## L’installer sur ton téléphone ou ton ordinateur
 
@@ -29,3 +29,7 @@ Après une première visite, tout marche sans réseau : l’accueil, le carnet, 
 Tout est gardé sur ton appareil. Rien n’est envoyé ailleurs, sauf si tu le demandes : une synchro optionnelle, chiffrée de bout en bout, vers un petit serveur à toi (50 Mo par personne, passkey, QR pour un nouvel appareil, code de secours à écrire sur papier, import de l’ancienne synchro GitHub), ou une clé d’IA que tu configures toi-même (avec la synchro, la clé et les réglages de l’IA passent sur tes autres appareils, chiffrés de bout en bout).
 
 Le détail complet (chaque outil, le carnet, les raccourcis, la synchro, l’IA, les tests, comment publier une mise à jour) est dans [DOCUMENTATION.md](DOCUMENTATION.md).
+
+## Licence
+
+Le code est sous licence [MIT](LICENSE) : Copyright (c) 2026 Gabriel Muller (GabRealX). Les bibliothèques dans `js/vendor/` gardent leur propre licence.

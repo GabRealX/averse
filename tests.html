@@ -161,7 +161,7 @@ let W,F,N;   /* NOXE est une constante globale : pas une propriété de window, 
 const until=async(f,ms=3000)=>{const t0=performance.now();while(!(await f())){if(performance.now()-t0>ms)throw new Error('délai dépassé');await sleep(30);}};
 const key=(k,o={})=>W.document.dispatchEvent(new W.KeyboardEvent('keydown',Object.assign({key:k,bubbles:true,cancelable:true},o)));
 T('Accueil : chargement',async()=>{F=document.createElement('iframe');F.style.cssText='width:900px;height:600px;border:1px solid #333;margin-top:20px';
-  document.body.appendChild(F);await new Promise(r=>{F.onload=r;F.src='index.html#/';});W=F.contentWindow;await until(()=>{try{N=W.eval('NOXE');return !!N.search;}catch(e){return false;}});});
+  document.body.appendChild(F);await new Promise(r=>{F.onload=r;F.src='index.html#/';});W=F.contentWindow;await until(()=>{try{N=W.NOXE;return !!N.search;}catch(e){return false;}});});
 T('Recherche floue : « jsn » -> JSON, « fusion » -> PDF',async()=>{if(N.search('jsn')[0].key!=='json')throw new Error(N.search('jsn')[0].key);
   if(N.search('fusion')[0].key!=='pdfoutils')throw new Error(N.search('fusion')[0].key);});
 T('Recherche + Entrée ouvre l\'outil (#/jwt)',async()=>{const q=W.document.getElementById('q');q.value='jwt';q.dispatchEvent(new W.Event('input',{bubbles:true}));
@@ -312,11 +312,15 @@ const frame=async(src,test)=>{F=document.createElement('iframe');F.style.cssText
   F.scrollIntoView({block:'start'});      // v5 : une iframe hors de l'écran a ses animations ralenties (voire arrêtées) par le navigateur
   await new Promise(r=>{F.onload=r;F.src=src;});W=F.contentWindow;await until(test,8000);};
 T('Accueil v3 : grand titre AVERSE + liens du pied de page (data.js)',async()=>{S3=snap();
-  await frame('index.html#/',()=>{try{N=W.eval('NOXE');return !!N.search&&W.document.querySelectorAll('#footerLinks a').length;}catch(e){return false;}});
+  await frame('index.html#/',()=>{try{N=W.NOXE;return !!N.search&&W.document.getElementById('footerLinks');}catch(e){return false;}});
   const d=W.document;if(!d.querySelector('#homeView .home-head h1')||d.querySelector('.home-head h1').textContent!=='AVERSE')throw new Error('titre');
   if(d.querySelector('.home-head pre.ascii-logo, [data-style-label], #styleSwitch'))throw new Error('style ASCII encore présent');
-  const a=[...d.querySelectorAll('#footerLinks a')];if(a.length!==W.eval('SITE').links.length)throw new Error(a.length+' liens');
-  if(a.some(x=>x.target!=='_blank'||!/noopener/.test(x.rel)))throw new Error('target/rel');if(d.getElementById('projectGrid'))throw new Error('projets sur l\'accueil');});
+  const links=(W.SITE.links||[]).filter(l=>l&&/^https?:\/\//i.test(l.url)&&l.label);
+  const a=[...d.querySelectorAll('#footerLinks a')];if(a.length!==links.length)throw new Error(a.length+' liens');
+  if(a.some(x=>x.target!=='_blank'||!/noopener/.test(x.rel)))throw new Error('target/rel');
+  if(!links.length&&!d.getElementById('footerLinks').hidden)throw new Error('liste vide encore affichée');
+  if(W.SITE.projects)throw new Error('SITE.projects encore là');
+  if(d.getElementById('projectGrid'))throw new Error('projets sur l\'accueil');});
 T('Raccourci « / » : va à la recherche (même depuis un outil)',async()=>{N.open('json');W.document.activeElement.blur();wkey(W.document.body,'/');
   await until(()=>!N.current()&&W.document.activeElement===W.document.getElementById('q'));});
 T('Raccourci « ? » : aide affichée, Échap la ferme sans quitter l\'outil',async()=>{N.open('uuid');W.document.activeElement.blur();wkey(W.document.body,'?');
@@ -960,7 +964,7 @@ T('Recherche : fiches du mémo (sans accents) + outil Mémo insensible aux accen
 T('Recherche (accueil) : résultats groupés Outils / Notes / Mémo, extraits, clavier v Entrée',async()=>{const S=snap();
   try{
     sNotes([{id:'q1',title:'Mémo SSH perso',body:'Pour se connecter : ssh -p 2222 admin@routeur, puis vérifier la clé.'}]);
-    await frame('index.html#/',()=>{try{N=W.eval('NOXE');return !!N.search&&W.SEARCH;}catch(e){return false;}});
+    await frame('index.html#/',()=>{try{N=W.NOXE;return !!N.search&&W.SEARCH;}catch(e){return false;}});
     const q=W.document.getElementById('q');q.value='ssh';q.dispatchEvent(new W.Event('input',{bubbles:true}));
     const box=W.document.getElementById('results');if(box.hidden)throw new Error('pas de résultats');
     const g=[...box.querySelectorAll('.res-group')].map(e=>e.textContent.split(' ·')[0]);
@@ -1227,7 +1231,7 @@ T('Signaler : adresse GitHub exacte, titre / texte / étiquette bien échappés 
 T('Signaler : message énorme -> adresse < 6000 car., raccourcie proprement (emoji non coupé) ; infos techniques sans notes ni jeton ni #',async()=>{const S=snap();
   try{
     setLS('noxe-notes',{notes:{z1:{id:'z1',title:'SECRETTITRE',body:'SECRETNOTE',tags:[],created:1,updated:1}},openId:'z1',deleted:{}});
-    await frame('index.html#/json',()=>W.FEEDBACK&&W.eval('NOXE.current()')==='json');
+    await frame('index.html#/json',()=>W.FEEDBACK&&W.NOXE.current()==='json');
     for(const big of ['😀'.repeat(5000),'é&#'.repeat(4000),'a'.repeat(30000)]){
       const r=W.FEEDBACK.url({type:'bug',title:'Long',message:big,tech:true});
       if(r.url.length>6000||!r.cut)throw new Error('longueur '+r.url.length);
@@ -1257,17 +1261,17 @@ T('Signaler : fenêtre depuis Réglages (pied de page), la recherche (« signale
   const q=d.getElementById('q');q.value='signaler';q.dispatchEvent(new W.Event('input',{bubbles:true}));
   await until(()=>d.querySelector('#results .res-cmd'));has(d.querySelector('#results .res-cmd').textContent,'Signaler');
   d.querySelector('#results .res-cmd').click();await until(()=>d.getElementById('fbDlg'));W.FEEDBACK.close();
-  const S2=W.eval('NOXE').search('bug idée');if(!S2.some(r=>r.cmd==='feedback'))throw new Error('« bug idée »');
+  const S2=W.NOXE.search('bug idée');if(!S2.some(r=>r.cmd==='feedback'))throw new Error('« bug idée »');
   q.value='';q.dispatchEvent(new W.Event('input',{bubbles:true}));
   /* v13 : les cartes d'outils ne sont plus toutes sur l'accueil — on épingle JSON pour le clic droit */
-  if(!d.querySelector('a.tool[href="#/json"]')){W.eval('NOXE').toggleFav('json');W.eval('NOXE').refreshHome();}
+  if(!d.querySelector('a.tool[href="#/json"]')){W.NOXE.toggleFav('json');W.NOXE.refreshHome();}
   await until(()=>d.querySelector('a.tool[href="#/json"]'));
   /* le clic droit (dernière entrée de chaque menu) */
   const card=d.querySelector('a.tool[href="#/json"]');wctx(card);await until(()=>d.getElementById('ctxMenu'));
   const bs=[...d.querySelectorAll('#ctxMenu button')],last=bs[bs.length-1];if(!/Signaler \/ Suggérer/.test(last.textContent))throw new Error('menu : '+last.textContent);
   last.click();await until(()=>d.getElementById('fbDlg'));W.FEEDBACK.close();
   /* e-mail de secours configuré */
-  const SI=W.eval('SITE');SI.feedbackEmail='moi@exemple.fr';
+  const SI=W.SITE;SI.feedbackEmail='moi@exemple.fr';
   try{viaSet();await until(()=>d.getElementById('fbMail'));
     const m=W.FEEDBACK.mailto({type:'bug',title:'T & U',message:'x',tech:true});if(!m.startsWith('mailto:moi@exemple.fr?subject=AVERSE%20%5BBug%5D%20T%20%26%20U&body='))throw new Error(m.slice(0,90));
     SI.feedbackEmail='pas une adresse"<x>';if(W.FEEDBACK.mailto({type:'bug',title:'x'})!=='')throw new Error('adresse invalide acceptée');
@@ -1295,8 +1299,8 @@ T('Thèmes (v32) : 6 thèmes dont 3 styles, data-theme sur <html>, mémorisé, �
       if(seen.has(k))throw new Error('même rendu que un autre thème : '+id);seen.add(k);}
     document.removeEventListener('averse-theme',f);
     THEME.set('encre');let cs=getComputedStyle(document.body);
-    if(cs.backgroundColor!=='rgb(246, 240, 228)'||/JetBrains/.test(cs.fontFamily)||r.dataset.doux!=='1')throw new Error('Papier encre : '+cs.backgroundColor+' '+cs.fontFamily);
-    THEME.set('chaude');cs=getComputedStyle(document.body);if(!/23, 19, 16/.test(cs.backgroundColor)||/JetBrains/.test(cs.fontFamily)||r.dataset.doux!=='1')throw new Error('Nuit chaude : '+cs.backgroundColor+' '+cs.fontFamily);
+    if(cs.backgroundColor!=='rgb(243, 239, 228)'||/JetBrains/.test(cs.fontFamily)||r.dataset.doux!=='1')throw new Error('Papier encre : '+cs.backgroundColor+' '+cs.fontFamily);
+    THEME.set('chaude');cs=getComputedStyle(document.body);if(!/28, 24, 21/.test(cs.backgroundColor)||/JetBrains/.test(cs.fontFamily)||r.dataset.doux!=='1')throw new Error('Nuit chaude : '+cs.backgroundColor+' '+cs.fontFamily);
     THEME.set('classique');cs=getComputedStyle(document.body);if(cs.backgroundColor!=='rgb(6, 6, 10)'||!/JetBrains/.test(cs.fontFamily)||r.dataset.doux)throw new Error('Classique a changé : '+cs.backgroundColor+' '+cs.fontFamily);
     /* anciens noms (réglages et sauvegardes d'avant v32) */
     THEME.set('papier');if(r.dataset.theme!=='encre'||localStorage.getItem('averse-theme')!=='encre')throw new Error('papier -> encre');
@@ -1337,7 +1341,7 @@ T('Thèmes : vraies pages (accueil, carnet, graphe) en Papier encre (ancien rég
     if(d.documentElement.dataset.theme!=='encre')throw new Error('accueil : data-theme '+d.documentElement.dataset.theme);
     if(W.localStorage.getItem('averse-theme')!=='encre')throw new Error('réglage pas migré : '+W.localStorage.getItem('averse-theme'));
     const hb=W.getComputedStyle(d.querySelector('.topbar,header,nav')||d.body).backgroundColor;
-    if(!/246, 240, 228/.test(W.getComputedStyle(d.body).backgroundColor))throw new Error('fond accueil');
+    if(!/243, 239, 228/.test(W.getComputedStyle(d.body).backgroundColor))throw new Error('fond accueil');
     W.SETTINGS.open();if(d.querySelector('#setDlg [data-set-th="encre"]').getAttribute('aria-checked')!=='true')throw new Error('Réglages : style coché');W.SETTINGS.close();
     const tc=d.querySelector('meta[name=theme-color]').content;if(parseInt(tc.slice(1,3),16)<0xb0)throw new Error('theme-color pas clair en Papier : '+tc);
     if(W.rainOn())throw new Error('pluie active en Papier sans réglage');
@@ -1615,7 +1619,7 @@ T('IA « demander à mes notes » (RAG) : extraits trouvés SUR l\'appareil, pui
     has(d.querySelector('.ai-src').textContent,'[1] Volcans');
   }finally{if(F){const w=F.contentWindow;try{if(w.AI){w.AI.close();await w.AI.forget(ids);}}catch(e){}F.remove();}restoreLS(S);}});
 T('IA : clic droit (sous-menu IA * : JSON, regex), palette (« ia regex »), outils JSON et Regex ; « Utiliser » remplit la regex',async()=>{const S=snap();
-  try{await frame('index.html#/',()=>W.AI&&W.document.getElementById('q'));await W.AI.ready;const d=W.document,N=W.eval('NOXE'),net=aiNet();
+  try{await frame('index.html#/',()=>W.AI&&W.document.getElementById('q'));await W.AI.ready;const d=W.document,N=W.NOXE,net=aiNet();
     const ids=N.search('ia regex').map(r=>r.cmd);if(!ids.includes('ai-regex'))throw new Error('palette : '+ids);
     if(!N.search('reglages ia').some(r=>r.cmd==='ai-settings'))throw new Error('palette réglages');
     W.location.hash='#/json';await until(()=>d.getElementById('j_in')&&d.getElementById('j_ai'));
@@ -1641,7 +1645,7 @@ const qType=(v)=>{const q=W.document.getElementById('q');if(W.document.activeEle
 const resItems=()=>[...W.document.querySelectorAll('#results .res-item')];
 const homeAi=async(pre)=>{await frame('index.html#/',()=>W.AI&&W.AIBAR&&W.document.getElementById('q'));await W.AI.ready;if(pre)await pre();};
 T('Barre IA : option en tête pour une question, « ? », Tab ou bouton ; Entrée garde le 1er outil ; recherche normale intacte ; aucune requête',async()=>{const S=snap();
-  try{await homeAi();const d=W.document,N=W.eval('NOXE'),net=aiNet();await W.AI.setKey('gemini',AIKEY);
+  try{await homeAi();const d=W.document,N=W.NOXE,net=aiNet();await W.AI.setKey('gemini',AIKEY);
     /* recherche ordinaire : pas d'IA */
     for(const v of ['json','qr','pdf','couleur','base64']){qType(v);if(d.querySelector('#results .res-ai'))throw new Error('IA proposée pour « '+v+' »');}
     qType('json');const first=resItems()[0];if(!first||!/JSON/i.test(first.textContent))throw new Error('1er résultat : '+(first&&first.textContent));
@@ -1828,14 +1832,17 @@ T('Markdown (v9) : options gardées sur toutes les lignes d\'un paragraphe ([[li
   const h=MD.render('ligne 1\n[[Cible]] et ![x](att:abc123def)',{exists:()=>true,att:true});
   if(/missing/.test(h))throw new Error('lien marqué absent en 2e ligne');if(!/<img class="att-img" data-att="abc123def"/.test(h))throw new Error('image en 2e ligne : '+h);});
 /* ---- v13 : accueil sans Glyph, barre visible, Récents et Favoris ---- */
-const homeV13=async()=>{await frame('index.html#/',()=>{try{return W.eval('NOXE').search&&W.document.getElementById('q')&&W.document.querySelectorAll('#footerLinks a').length;}catch(e){return false;}});N=W.eval('NOXE');return W.document;};
+const homeV13=async()=>{await frame('index.html#/',()=>{try{return W.NOXE.search&&W.document.getElementById('q')&&W.document.getElementById('footerLinks');}catch(e){return false;}});N=W.NOXE;return W.document;};
 const visible=el=>!!el&&el.getClientRects().length>0&&W.getComputedStyle(el).visibility!=='hidden'&&+W.getComputedStyle(el).opacity>0;
 T('Accueil (v13) : titre AVERSE, barre visible sans clic, pas de Glyph, liens réseaux, conseil favoris si la liste est vide',async()=>{const S=snap();
   try{setLS('averse-fav',[]);setLS('averse-recent',[]);const d=await homeV13();
     if(d.querySelector('.home-head h1').textContent!=='AVERSE'||!visible(d.querySelector('.home-head')))throw new Error('titre');
     const q=d.getElementById('q');if(!q||!visible(q))throw new Error('barre pas visible');
     if(d.getElementById('homeGlyph')||d.querySelector('.home-glyph,.home-stage'))throw new Error('Glyph de l\'accueil encore là');
-    if(![...d.querySelectorAll('#footerLinks a')].every(visible))throw new Error('liens réseaux');
+    const fl=[...d.querySelectorAll('#footerLinks a')];
+    if(fl.some(a=>/instagram\.com\/instagram|github\.com\/github|youtube\.com\/@YouTube|tiktok\.com\/@tiktok/.test(a.href)))throw new Error('faux compte encore lié');
+    if(!fl.every(visible))throw new Error('lien du pied de page caché');
+    if(!fl.length&&!d.getElementById('footerLinks').hidden)throw new Error('pied de page vide encore affiché');
     if(d.querySelector('#homeBlocks .tool-category'))throw new Error('une section alors que récents et favoris sont vides');
     const hint=d.querySelector('.home-fav-hint');if(!hint||!visible(hint)||!/favori/i.test(hint.textContent))throw new Error('conseil favoris manquant');
     if([...d.querySelectorAll('#homeBlocks .tool')].some(visible))throw new Error('outils affichés sans récents/favoris');
@@ -2128,6 +2135,9 @@ T('Polices (v14) : fichiers locaux, aucun appel à Google Fonts, CSP sans fonts.
   if(!d.querySelector('link[rel="preload"][href="fonts/jbm-latin.woff2"]'))throw new Error('preload manquant');
   if(d.querySelector('link[href*="fonts.googleapis"],link[href*="fonts.gstatic"],script[src="js/fonts.js"]'))throw new Error('requête / script Google Fonts encore présent');
   const csp=(d.querySelector('meta[http-equiv="Content-Security-Policy"]')||{}).content||'';
+  if(!csp)throw new Error('accueil sans CSP');
+  has(csp,"script-src 'self'","wasm-unsafe-eval","font-src 'self'","worker-src 'self' blob:","https://api.pwnedpasswords.com","https://*.workers.dev","https://api.github.com","https://cdn.jsdelivr.net","https://huggingface.co");
+  if(/fonts\.googleapis|fonts\.gstatic/.test(csp)||/script-src [^;]*'unsafe-inline'/.test(csp)||/(^|[^a-z-])'unsafe-eval'/.test(csp))throw new Error('CSP accueil trop ouverte : '+csp.slice(0,220));
   F.remove();
   await frame('notes.html',()=>W.document.querySelector('meta[http-equiv="Content-Security-Policy"]'));
   const c=W.document.querySelector('meta[http-equiv="Content-Security-Policy"]').content;
@@ -2392,12 +2402,53 @@ T('Styles (v32) : Nuit chaude / Papier encre arrondis (squircle si le navigateur
       out.push(id+' '+rad+'px');F.remove();}
     return out.join(' · ')+(CSS.supports('corner-shape','squircle')?' · squircle actif':' · repli border-radius (pas de corner-shape ici)');
   }finally{if(F)F.remove();restoreLS(S);THEME.apply(THEME.get());}});
+T('Coins (v34) : carrés, arrondi (G1) ou continu (G2) par-dessus n\'importe quel style, mémorisé, Annuler remet',async()=>{const S=snap();
+  try{localStorage.setItem('averse-theme','classique');localStorage.removeItem('averse-corners');
+    await frame('index.html#/',()=>W.THEME&&W.document.getElementById('homeNew'));const d=W.document,el=()=>d.getElementById('homeNew');
+    if(d.documentElement.dataset.corners)throw new Error('Classique devrait être carré par défaut');
+    if((parseFloat(W.getComputedStyle(el()).borderTopLeftRadius)||0)!==0)throw new Error('rayon par défaut');
+    W.THEME.setCorners('g1');
+    if(d.documentElement.dataset.corners!=='g1'||W.localStorage.getItem('averse-corners')!=='g1')throw new Error('g1 pas mémorisé');
+    const r1=parseFloat(W.getComputedStyle(el()).borderTopLeftRadius)||0;if(r1<8)throw new Error('G1 rayon '+r1);
+    if(W.CSS.supports('corner-shape','squircle')){const sh=W.getComputedStyle(el()).getPropertyValue('corner-top-left-shape')||W.getComputedStyle(el()).getPropertyValue('corner-shape');if(/squircle|superellipse\(2\)/.test(sh))throw new Error('G1 a un squircle : '+sh);}
+    W.THEME.set('neon');
+    if(d.documentElement.dataset.corners!=='g1')throw new Error('le choix ne suit pas le style : '+d.documentElement.dataset.corners);
+    W.THEME.setCorners('g2');if(d.documentElement.dataset.corners!=='g2')throw new Error('g2');
+    const r2=parseFloat(W.getComputedStyle(el()).borderTopLeftRadius)||0;if(r2<8)throw new Error('G2 rayon '+r2);
+    if(W.CSS.supports('corner-shape','squircle')){const sh=W.getComputedStyle(el()).getPropertyValue('corner-top-left-shape')||W.getComputedStyle(el()).getPropertyValue('corner-shape');if(!/squircle|superellipse\(2\)/.test(sh))throw new Error('G2 corner-shape '+sh);}
+    W.THEME.setCorners('none');if(d.documentElement.dataset.corners||(parseFloat(W.getComputedStyle(el()).borderTopLeftRadius)||0)!==0)throw new Error('retour carrés');
+    W.ACCENT.picker();const dlg=d.getElementById('accentDlg');
+    if(!dlg||dlg.querySelectorAll('[data-corner]').length!==3)throw new Error('choix des coins');
+    dlg.querySelector('[data-corner="g2"]').click();if(d.documentElement.dataset.corners!=='g2')throw new Error('aperçu continu');
+    dlg.querySelector('[data-x]').click();if(W.localStorage.getItem('averse-corners')!=='none'||d.documentElement.dataset.corners)throw new Error('Annuler n\'a pas remis les carrés');
+    W.THEME.set('chaude');W.THEME.clearCorners();if(d.documentElement.dataset.corners!=='g2')throw new Error('Nuit chaude sans choix = continu');
+    return 'g1 '+r1+'px · g2 '+r2+'px';
+  }finally{if(F)F.remove();restoreLS(S);THEME.apply(THEME.get());}});
+T('Carnet (stockage) : plein = avertissement visible ; JSON illisible = copie gardée, pas d\'exemples par-dessus',async()=>{const S=snap();
+  try{
+    const raw='{"notes": PAS DU JSON';
+    localStorage.setItem('noxe-notes', raw);
+    localStorage.removeItem('noxe-notes-corrompu');
+    await frame('notes.html',()=>W.notesApi&&W.notesDebug&&W.notesDebug.readStored&&W.document.getElementById('toast'));
+    const all=Object.values(W.notesApi.all());
+    if(all.some(n=>n&&n.title==='Bienvenue'))throw new Error('exemples écrits par-dessus un carnet illisible');
+    if(W.localStorage.getItem('noxe-notes')!==raw)throw new Error('la chaîne d\'origine a été écrasée');
+    if(W.localStorage.getItem('noxe-notes-corrompu')!==raw)throw new Error('pas de copie : '+W.localStorage.getItem('noxe-notes-corrompu'));
+    const toast=W.document.getElementById('toast');
+    if(!toast||!/Carnet illisible/.test(toast.textContent)||!toast.classList.contains('on'))throw new Error('avertissement : '+(toast&&toast.textContent));
+    const store=W.localStorage, orig=store.setItem.bind(store);
+    store.setItem=function(k,v){if(k==='noxe-notes')throw new DOMException('quota','QuotaExceededError');return orig(k,v);};
+    W.notesApi.create('Quota','texte',[]);
+    await until(()=>W.document.getElementById('toast')&&/Stockage plein/.test(W.document.getElementById('toast').textContent));
+    if(W.localStorage.getItem('noxe-notes')!==raw)throw new Error('l\'échec d\'écriture a quand même changé le stockage');
+    return 'copie + toast';
+  }finally{if(F)F.remove();restoreLS(S);}});
 T('Réglages (v32) : une seule entrée dans le pied de page ; style en 1 clic ; synchro, sauvegarde, stockage, raccourcis, IA, signaler ; Échap ferme',async()=>{const S=snap();
   try{localStorage.removeItem('averse-theme');
     await frame('index.html#/',()=>W.SETTINGS&&W.document.querySelector('footer [data-settings-btn]'));const d=W.document;
     const extra=[...d.querySelectorAll('footer a,footer button')].filter(a=>!a.closest('#footerLinks'));
     if(extra.length!==1||!extra[0].matches('[data-settings-btn]'))throw new Error('pied de page : '+extra.map(a=>a.textContent.trim()).join(' | '));
-    if(!d.querySelectorAll('#footerLinks a').length)throw new Error('liens réseaux disparus');
+    if([...d.querySelectorAll('#footerLinks a')].some(a=>/instagram\.com\/instagram|github\.com\/github/.test(a.href)))throw new Error('faux compte');
     if(!/^AVERSE$/.test(d.querySelector('.home-head h1').textContent))throw new Error('grand titre');
     extra[0].click();const g=d.getElementById('setDlg');if(!g)throw new Error('pas ouvert');
     if([...g.querySelectorAll('[data-set-th]')].map(b=>b.dataset.setTh).join()!=='chaude,encre,classique')throw new Error('styles');
@@ -2593,7 +2644,7 @@ T('Réglages IA (v33) : synchronisés — clés + fournisseur / modèle / langue
   }finally{if(F)F.remove();restoreLS(S);}});
 T('Tous les outils (v33) : #/autres liste CHAQUE outil enregistré, Fichiers & images en tête (régression v13 : Fichiers / Dev / Notes avaient disparu)',async()=>{const S=snap();
   try{await frame('index.html#/autres',()=>W.document.getElementById('othersView')&&!W.document.getElementById('othersView').hidden&&W.document.querySelector('#othersGroups a, #othersGroups button'));
-    const N=W.eval('NOXE'),g=W.document.getElementById('othersGroups');
+    const N=W.NOXE,g=W.document.getElementById('othersGroups');
     const keys=N.tools.map(t=>t.key);const html=g.innerHTML;
     const miss=keys.filter(k=>!g.querySelector('[href="#/'+k+'"],[data-open="'+k+'"],[data-key="'+k+'"],[data-tool="'+k+'"]'));
     if(miss.length)throw new Error(miss.length+' outil(s) absent(s) : '+miss.join(', '));
@@ -2611,14 +2662,16 @@ T('Installer l\'app (v33) : Réglages — vrai bouton si le navigateur le propos
     if(W.averseInstall.state()!=='prompt')throw new Error('état prompt');
     g.querySelector('[data-set-install]').click();await sleep(30);if(prompted!==1)throw new Error('prompt() pas appelé');W.SETTINGS.close();
     /* iOS : Safari iPhone -> explication */
-    const ios=W.eval('(function(){const d=Object.getOwnPropertyDescriptor(Navigator.prototype,"userAgent");Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1"});const s=averseInstall.state();delete navigator.userAgent;return s;})()');
+    Object.defineProperty(W.navigator,'userAgent',{configurable:true,get:()=>'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'});
+    const ios=W.averseInstall.state();
+    delete W.navigator.userAgent;
     if(ios!=='ios')throw new Error('iPhone non reconnu : '+ios);
     const sws=await (await fetch('manifest.json',{cache:'no-store'})).json();
     if(sws.display!=='standalone'||sws.scope!=='./'||!/^\.\//.test(sws.start_url))throw new Error('manifest : display/scope/start_url');
     for(const [sz,pur] of [['192x192','any'],['512x512','any'],['192x192','maskable'],['512x512','maskable']])if(!sws.icons.some(i=>i.sizes===sz&&i.purpose===pur))throw new Error('icône '+sz+' '+pur);
   }finally{if(F)F.remove();restoreLS(S);}});
 T('Hors ligne (v33) : tout le site est dans le cache (pages, CSS, JS, outils, polices, icônes), version averse-v33',async()=>{
-  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v33'/.test(sw))throw new Error('version du cache');
+  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v34'/.test(sw))throw new Error('version du cache');
   const A=[...sw.match(/const ASSETS = \[([\s\S]*?)\];/)[1].matchAll(/'\.\/([^']*)'/g)].map(m=>m[1]);
   const need=new Set();for(const pg of ['index.html','notes.html','share.html']){const h=await (await fetch(pg,{cache:'no-store'})).text();
     for(const m of h.matchAll(/(?:src|href)="((?:js|css|icons|fonts)\/[^"#?]+)"/g))need.add(m[1]);}

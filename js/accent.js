@@ -40,7 +40,7 @@ function readable(h){
    Néon ne sature pas le blanc (sinon il virerait au gris). Papier : readable() fonce pour le contraste. */
 function effective(h){
   const T=TH();if(!ok(h))h=DEF;
-  if(h.toLowerCase()===DEF&&T.doux&&T.base)h=T.base;   // v32 : Nuit chaude / Papier encre ont leur propre teinte tant qu'on n'en choisit pas
+  if(h.toLowerCase()===DEF&&T.base)h=T.base;   // tant qu'aucune couleur n'est choisie, le style garde sa teinte (crème, encre, orange, vert…)
   const nearWhite=h===DEF||lum(rgb(h))>=.9;
   if(T.sat&&!nearWhite){const[hh,ss,ll]=hsl(rgb(h));h=hex(fromHsl(hh,ss<.08?0:Math.max(ss,.9),Math.min(.72,Math.max(.62,ll))));}   // Néon : vif
   return readable(h);
@@ -74,14 +74,19 @@ addEventListener('storage',e=>{if(e.key===KEY)apply(get());});          // chang
 /* petite fenêtre de choix : 8 pastilles + sélecteur libre + aperçu */
 function picker(){
   if(document.getElementById('accentDlg'))return;
-  const before=get(),beforeTh=window.THEME?THEME.cur():null,prev=document.activeElement;
+  const before=get(),beforeTh=window.THEME?THEME.cur():null,beforeC=window.THEME?THEME.cornersStored():null,prev=document.activeElement;
   const ov=document.createElement('div');ov.className='ctx-ov';ov.id='accentDlg';
   ov.innerHTML='<form class="ctx-dlg acc-dlg" role="dialog" aria-modal="true" aria-labelledby="accT">'+
     '<div class="ctx-dt" id="accT">Apparence</div>'+
     (window.THEME?(()=>{const b=k=>'<button type="button" role="radio" data-th="'+k+'" class="th-'+k+'"><b>Aa</b><span>'+esc(THEME.LIST[k].name)+'</span></button>',
       ids=THEME.ids(),main=ids.filter(k=>THEME.LIST[k].main),rest=ids.filter(k=>!THEME.LIST[k].main);
       return'<div class="acc-l">Style</div><div class="acc-th" role="radiogroup" aria-label="Style">'+main.map(b).join('')+'</div>'+
-        (rest.length?'<div class="acc-l">Autres thèmes</div><div class="acc-th" role="radiogroup" aria-label="Autres thèmes">'+rest.map(b).join('')+'</div>':'');})():'')+
+        (rest.length?'<div class="acc-l">Autres thèmes</div><div class="acc-th" role="radiogroup" aria-label="Autres thèmes">'+rest.map(b).join('')+'</div>':'')+
+        '<div class="acc-l">Coins</div><div class="acc-corners" role="radiogroup" aria-label="Coins">'+
+        '<button type="button" role="radio" data-corner="none">Carrés</button>'+
+        '<button type="button" role="radio" data-corner="g1">Arrondi</button>'+
+        '<button type="button" role="radio" data-corner="g2">Continu</button></div>'+
+        '<p class="acc-note">Continu : courbure douce (squircle) si le navigateur le sait, sinon le même arrondi. Ce choix s\'ajoute à n\'importe quel style.</p>';})():'')+
     '<div class="acc-l">Couleur d\'accent</div>'+
     '<div class="acc-sw" role="radiogroup" aria-label="Couleurs prêtes">'+PRESETS.map(([n,c])=>
       '<button type="button" role="radio" data-acc="'+c+'" title="'+n+'" aria-label="'+n+'" style="--c:'+c+'"><i></i><span>'+n+'</span></button>').join('')+'</div>'+
@@ -94,18 +99,20 @@ function picker(){
   const show=(asked)=>{
     const cur=get(),k=check(cur);
     f.querySelectorAll('[data-acc]').forEach(b=>b.setAttribute('aria-checked',b.dataset.acc===cur));
-    if(window.THEME)f.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-checked',b.dataset.th===THEME.cur()));
+    if(window.THEME){f.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-checked',b.dataset.th===THEME.cur()));
+      f.querySelectorAll('[data-corner]').forEach(b=>b.setAttribute('aria-checked',b.dataset.corner===THEME.corners()));}
     pick.value=cur;
     const eff=document.documentElement.dataset.accent,ke=check(eff);
     info.textContent='Contraste : '+ke.fg.toFixed(1)+':1 (texte) · '+ke.soft.toFixed(1)+':1 (texte secondaire)'+
       (asked&&asked.toLowerCase()!==cur?' — couleur éclaircie pour rester lisible sur le fond noir.':eff!==cur?' — couleur adaptée au thème.':'');
   };
   const choose=h=>{set(h);show(h);};
-  const done=keep=>{if(!keep){if(window.THEME&&beforeTh)THEME.set(beforeTh);set(before);}ov.remove();removeEventListener('keydown',key,true);if(prev&&prev.focus)prev.focus({preventScroll:true});};
+  const done=keep=>{if(!keep){if(window.THEME){if(beforeTh)THEME.set(beforeTh);if(beforeC)THEME.setCorners(beforeC);else THEME.clearCorners();}set(before);}ov.remove();removeEventListener('keydown',key,true);if(prev&&prev.focus)prev.focus({preventScroll:true});};
   const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();done(false);}};
   addEventListener('keydown',key,true);
   f.addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(b)choose(b.dataset.acc);
     const tb=e.target.closest('[data-th]');if(tb&&window.THEME){THEME.set(tb.dataset.th);show();}
+    const cb=e.target.closest('[data-corner]');if(cb&&window.THEME){THEME.setCorners(cb.dataset.corner);show();}
     if(e.target.closest('[data-def]'))choose(DEF);if(e.target.closest('[data-x]'))done(false);
     if(e.target.closest('.acc-prev a'))e.preventDefault();});
   pick.addEventListener('input',()=>choose(pick.value));

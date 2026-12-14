@@ -42,9 +42,26 @@ const KEY='noxe-notes';           // (clé gardée telle quelle pour ne pas perd
 let data={notes:{},openId:null};
 let tagFilter=null, query='', view='editor';
 
-addEventListener('beforeunload',()=>{try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}if(typeof fsLater==='function')fsLater();if(window.cloudLater)cloudLater();}   // v5 : + synchro Gist
-function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&d.notes)return d;}}catch(e){}return null;}
+/* Écriture du carnet. Si le stockage refuse (quota, navigation privée), on le dit :
+   le même message que le panneau latéral (js/panel.js). Avant, l'erreur était avalée et les notes disparaissaient en silence. */
+const STORAGE_WARN='[!] Stockage plein : non enregistré';
+const CORRUPT_KEY='noxe-notes-corrompu';
+let _storAt=0;
+function warnStorage(){const t=Date.now();if(t-_storAt<2000)return;_storAt=t;if(typeof toast==='function')toast(STORAGE_WARN);}
+function persistNotes(){try{localStorage.setItem(KEY,JSON.stringify(data));return true;}catch(e){warnStorage();return false;}}
+addEventListener('beforeunload',()=>{persistNotes();});
+function save(){persistNotes();if(typeof fsLater==='function')fsLater();if(window.cloudLater)cloudLater();}   // v5 : + synchro Gist
+/* missing : jamais enregistré (on peut proposer les exemples).
+   ok : carnet lisible. bad : du texte est là mais illisible — on en garde une copie, on n'écrase pas avec les exemples.
+   blocked : le stockage lui-même ne se lit pas. */
+function readStored(){
+  let s;try{s=localStorage.getItem(KEY);}catch(e){return {kind:'blocked'};}
+  if(s==null)return {kind:'missing'};
+  try{const d=JSON.parse(s);if(d&&typeof d==='object'&&d.notes&&typeof d.notes==='object')return {kind:'ok',data:d};}catch(e){}
+  try{localStorage.setItem(CORRUPT_KEY,s);}catch(e){}
+  return {kind:'bad'};
+}
+function load(){const r=readStored();return r.kind==='ok'?r.data:null;}
 
 /* v31 : les 3 notes d'exemple d'un carnet neuf. Tant qu'elles ne sont pas modifiées, la synchro ne les envoie pas,
    et un nouvel appareil les retire à sa première synchro si le compte a déjà des notes (elles ne se mélangent pas). */
@@ -61,7 +78,7 @@ const isSeed=n=>!!n&&n.tags&&n.tags.length===1&&n.tags[0]==='méta'&&!n.pinned&&
 function dropSeeds(){                                      // retire les exemples non modifiés, SANS marqueur de suppression
   const ids=Object.keys(data.notes).filter(id=>isSeed(data.notes[id]));
   ids.forEach(id=>{delete data.notes[id];});
-  if(ids.length){if(!data.notes[data.openId])data.openId=null;try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}renderAll();}
+  if(ids.length){if(!data.notes[data.openId])data.openId=null;persistNotes();renderAll();}
   return ids.length;
 }
 
@@ -367,7 +384,7 @@ function fsSync(why){
             fsUi('err','fichier illisible (synchro en cours ?), nouvel essai dans '+SYNC_MS/1000+' s');return;   // surtout ne pas l'écraser
           }
           res=syncMerge(d,FS.base);FS.conflicts+=res.c;
-          if(res.n){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}renderAll();if(res.c)toast(res.c+' conflit(s) : les deux versions sont gardées (tag « conflit »)');}
+          if(res.n){persistNotes();renderAll();if(res.c)toast(res.c+' conflit(s) : les deux versions sont gardées (tag « conflit »)');}
         }
       }
       const out=fileText();
@@ -442,7 +459,7 @@ window.notesApi={
   merge:(d,base)=>{const r=syncMerge(d,base);
     if(d.secrets&&d.secrets.ai&&window.AI)AI.syncReceive(d.secrets.ai);   // v7
     if(d.att&&window.ATT){const k=ATT.merge(d.att);if(k)r.n+=k;}          // v9
-    if(r.n){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}renderAll();
+    if(r.n){persistNotes();renderAll();
       if(r.c)toast(r.c+' conflit(s) : les deux versions sont gardées (tag « conflit »)');}
     return r;},
   base:baseNow,count:()=>Object.keys(data.notes).length,isSeed,dropSeeds,   // v31
@@ -585,14 +602,18 @@ if(typeof CTX!=='undefined')CTX.add((t,e)=>{
 /* une note ajoutée ailleurs (clic droit -> « Ajouter au carnet ») : on relit le stockage avant d'écraser */
 /* v5 : accès pour tests.html (les const/let ne sont pas sur window, et la page interdit eval : CSP) */
 window.notesDebug={get data(){return data;},get acc(){return ACC.hex;},FS,G,step,tick,get settings(){return GS;},groupOf:id=>groupOf(data.notes[id]),
-  styleOf:id=>styleOfGroup(groupOf(data.notes[id])),zoomAt,fit:()=>{fitGraph();redraw();},draw,setFocus:id=>setFocus(G.nodes.find(n=>n.id===id))};
-window.notesReloadFromStorage=()=>{const d=load();if(d&&mergeNotes(d))renderAll();};
+  styleOf:id=>styleOfGroup(groupOf(data.notes[id])),zoomAt,fit:()=>{fitGraph();redraw();},draw,setFocus:id=>setFocus(G.nodes.find(n=>n.id===id)),
+  readStored,CORRUPT_KEY,STORAGE_WARN};
+window.notesReloadFromStorage=()=>{const r=readStored();if(r.kind==='ok'&&mergeNotes(r.data))renderAll();else if(r.kind==='bad')toast('Carnet illisible : copie gardée (« '+CORRUPT_KEY+' »). Rien n\'a été remplacé.');};
 
 function openNoteFromGraph(n){if(G.focus)setFocus(null);setView('editor');$$('.seg button').forEach(b=>b.classList.toggle('active',b.dataset.v==='editor'));openNote(n.id);}
 
 /* ===== INIT ===== */
 (function init(){
-  const d=load();if(d){data=d;}else{seed();}
+  const got=readStored();
+  if(got.kind==='ok')data=got.data;
+  else if(got.kind==='missing')seed();
+  else setTimeout(()=>toast(got.kind==='blocked'?'[!] Stockage illisible : le carnet n\'a pas été ouvert.':'[!] Carnet illisible : copie gardée (« '+CORRUPT_KEY+' »). Rien n\'a été remplacé.'),400);
   /* pierres tombales : on les garde 90 jours (largement assez pour que tous les onglets soient à jour) */
   data.deleted=data.deleted&&typeof data.deleted==='object'?data.deleted:{};
   /* v11 : filet de sécurité — les notes du test « graphe » (g0… titre N0…) n'ont rien à faire dans un vrai carnet */

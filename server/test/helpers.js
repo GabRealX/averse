@@ -66,10 +66,10 @@ function cose(jwk){
   return cborEncode(m);
 }
 
-async function makeAuthData(auth, rpId, withCred){
+async function makeAuthData(auth, rpId, withCred, flags){
   const rpHash=await sha256(utf8(rpId));
   auth.counter++;
-  const flags=withCred?0x45:0x05; /* UP + UV (+ AT) */
+  if(flags==null)flags=withCred?0x45:0x05; /* UP + UV (+ AT) par défaut */
   const ctr=new Uint8Array(4);
   const c=auth.counter;ctr[0]=c>>>24;ctr[1]=(c>>>16)&255;ctr[2]=(c>>>8)&255;ctr[3]=c&255;
   if(!withCred){
@@ -101,15 +101,15 @@ async function sign(auth, ad, cd){
   return derSig(raw);
 }
 
-export async function attestation(auth, challenge, origin, rpId){
-  const ad=await makeAuthData(auth,rpId,true);
+export async function attestation(auth, challenge, origin, rpId, flags){
+  const ad=await makeAuthData(auth,rpId,true,flags);
   const att=cborEncode({fmt:'none',attStmt:new Map(),authData:ad});
   const cd=clientData('webauthn.create',challenge,origin);
   return{attestationObject:b64url(att),clientDataJSON:b64url(cd),credentialId:b64url(auth.credId)};
 }
 
-export async function assertion(auth, challenge, origin, rpId){
-  const ad=await makeAuthData(auth,rpId,false);
+export async function assertion(auth, challenge, origin, rpId, flags){
+  const ad=await makeAuthData(auth,rpId,false,flags);
   const cd=clientData('webauthn.get',challenge,origin);
   const sig=await sign(auth,ad,cd);
   return{authenticatorData:b64url(ad),clientDataJSON:b64url(cd),signature:b64url(sig),credentialId:b64url(auth.credId)};

@@ -24,20 +24,37 @@ async function takeChallenge(db, id, kind){
   return payload;
 }
 
-async function signSession(env, accountId){
+/* Secret de session. En production (hôte public), un secret absent fait échouer tout de suite.
+   En local (localhost, 127.0.0.1, *.test des tests) un secret absent retombe sur une valeur de dev,
+   pour que `wrangler dev` et les tests sans fichier .dev.vars démarrent encore. */
+function isLocalHost(host){
+  host=String(host||'').toLowerCase();
+  return host==='localhost'||host==='127.0.0.1'||host==='[::1]'||host==='0.0.0.0'||host.endsWith('.test')||host.endsWith('.localhost');
+}
+export function sessionSecret(env, req){
+  const s=env&&typeof env.SESSION_SECRET==='string'?env.SESSION_SECRET.trim():'';
+  if(s)return s;
+  let host='';
+  try{host=req?new URL(req.url).hostname:'';}catch(e){}
+  if(isLocalHost(host))return 'dev-only-change-me';
+  const err=new Error('SESSION_SECRET manquant. En production : wrangler secret put SESSION_SECRET.');
+  err.status=500;err.code='config';
+  throw err;
+}
+async function signSession(env, accountId, req){
   const sid=b64url(rnd(16));
   const exp=now()+SESSION_MS;
   await env.DB.prepare('INSERT INTO sessions(sid,account_id,expires,created) VALUES(?,?,?,?)').bind(sid,accountId,exp,now()).run();
-  const secret=env.SESSION_SECRET||'dev-only-change-me';
+  const secret=sessionSecret(env, req);
   const body=b64url(utf8(JSON.stringify({aid:accountId,sid,exp})));
   const sig=b64url(await hmac(secret,body));
   return{token:body+'.'+sig, exp};
 }
 export async function readSession(env, req){
+  const secret=sessionSecret(env, req);
   const tok=bearer(req);
   if(!tok||!tok.includes('.'))return null;
   const [body,sig]=tok.split('.');
-  const secret=env.SESSION_SECRET||'dev-only-change-me';
   const expect=b64url(await hmac(secret,body));
   if(!timingEq(unb64url(sig), unb64url(expect)))return null;
   let p;try{p=JSON.parse(new TextDecoder().decode(unb64url(body)));}catch(e){return null;}
@@ -76,7 +93,7 @@ export async function registerBegin(env, body, origin){
   return json({challengeId:cid, options:opt});
 }
 
-export async function registerFinish(env, body, origin){
+export async function registerFinish(env, body, origin, req){
   const payload=await takeChallenge(env.DB, body&&body.challengeId, 'reg');
   if(!payload)return err(400,'challenge','Session d\'inscription expirée ou déjà utilisée.');
   if(payload.origin!==origin||!allowedOrigin(origin,env))return err(400,'origin','Origine non autorisée.');
@@ -102,7 +119,7 @@ export async function registerFinish(env, body, origin){
     env.DB.prepare('INSERT INTO passkeys(cred_id,account_id,pubkey,counter,transports,prf,created) VALUES(?,?,?,?,?,?,?)')
       .bind(cred.credId,accountId,cred.pubkey,cred.counter||0,JSON.stringify(body.transports||[]), body.prf?1:0, now())
   ]);
-  const sess=await signSession(env,accountId);
+  const sess=await signSession(env,accountId, req);
   return json({accountId, token:sess.token, exp:sess.exp, prf:!!body.prf});
 }
 
@@ -116,7 +133,7 @@ export async function loginBegin(env, body, origin){
   return json({challengeId:cid, options:opt});
 }
 
-export async function loginFinish(env, body, origin){
+export async function loginFinish(env, body, origin, req){
   const payload=await takeChallenge(env.DB, body&&body.challengeId, 'login');
   if(!payload)return err(400,'challenge','Session de connexion expirée ou déjà utilisée.');
   if(payload.origin!==origin)return err(400,'origin','Origine non autorisée.');
@@ -134,7 +151,7 @@ export async function loginFinish(env, body, origin){
     });
     await env.DB.prepare('UPDATE passkeys SET counter=? WHERE cred_id=?').bind(v.counter, credId).run();
   }catch(e){return err(401,'auth','Connexion refusée.');}
-  const sess=await signSession(env,pk.account_id);
+  const sess=await signSession(env,pk.account_id, req);
   return json({accountId:pk.account_id, token:sess.token, exp:sess.exp, prf:!!pk.prf});
 }
 
@@ -210,7 +227,7 @@ export async function enrollBegin(env, body, origin){
   return json({challengeId:cid, options:opt});
 }
 
-export async function enrollFinish(env, body, origin){
+export async function enrollFinish(env, body, origin, req){
   const payload=await takeChallenge(env.DB, body&&body.challengeId, 'enroll');
   if(!payload)return err(400,'challenge','Session expirée ou déjà utilisée.');
   if(payload.origin!==origin)return err(400,'origin','Origine non autorisée.');
@@ -226,7 +243,7 @@ export async function enrollFinish(env, body, origin){
   await env.DB.prepare('INSERT INTO passkeys(cred_id,account_id,pubkey,counter,transports,prf,created) VALUES(?,?,?,?,?,?,?)')
     .bind(cred.credId,payload.accountId,cred.pubkey,cred.counter||0,JSON.stringify(body.transports||[]), body.prf?1:0, now()).run();
   if(payload.parent)await env.DB.prepare('UPDATE challenges SET used=1 WHERE id=?').bind(payload.parent).run();
-  const sess=await signSession(env,payload.accountId);
+  const sess=await signSession(env,payload.accountId, req);
   return json({accountId:payload.accountId, token:sess.token, exp:sess.exp, prf:!!body.prf});
 }
 
@@ -288,6 +305,16 @@ export async function pairEnrollTicket(env, body){
   const enroll=b64url(rnd(24));
   const cid=await putChallenge(env.DB,'pair-enroll',{accountId:row.account_id,enroll}, PAIR_MS);
   return json({challengeId:cid, enroll, wrap:wrapText(row.wrap)});
+}
+
+/* Efface les défis et les sessions déjà expirés. Ne touche pas aux lignes encore valides,
+   ni aux notes. Appelé à chaque requête (peu de lignes chez un petit groupe). */
+export async function sweepExpired(db){
+  const t=now();
+  await db.batch([
+    db.prepare('DELETE FROM challenges WHERE expires < ?').bind(t),
+    db.prepare('DELETE FROM sessions WHERE expires < ?').bind(t)
+  ]);
 }
 
 export {putChallenge, takeChallenge, signSession};
