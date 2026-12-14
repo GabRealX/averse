@@ -65,3 +65,35 @@
   :root[data-doux] .nav-links{font-size:.7rem}
   :root[data-doux] .nav-links a{padding:0 5px}
 }
+
+/* ===== boutons : une hauteur par rangée, icônes carrées (tous les styles, tous les coins) =====
+   --ctrl et --ctrl-lg sont dans base.css. Ici en dernier pour l'emporter sur les paddings locaux.
+   Sous 600 px, --ctrl passe à 44 px (cible tactile). Les coins (aucun / G1 / G2) ne changent que le rayon. */
+@media(max-width:600px){:root{--ctrl:44px}}
+.btn,.ico-btn,.del,.tpl-b,.modal-send,.modal-note,.modal-star,.modal-close,.home-new,.qbar-ph,.qbar-ai,
+.install-btn,.np-x,.keys-x,.set-x,.dw-b,.seg button,.segmented button,.panes-tabs button,.cf-tabs button,.acc-corners button{
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  height:var(--ctrl);min-height:var(--ctrl);padding:0 var(--ctrl-px);font-size:var(--ctrl-fs);line-height:1}
+/* un bouton qui n'est qu'un signe est carré, de la même hauteur que ses voisins */
+.modal-star,.modal-close,.more-btn,.new-more,.ed-more,.att-more>summary,.np-x,.keys-x,.set-x,.graph-zoom .ico-btn{
+  width:var(--ctrl);min-width:var(--ctrl);padding:0}
+/* le groupe « Éditeur | Graphe » a sa bordure DANS la hauteur, pour s'aligner sur IA / Synchro / … */
+.seg,.panes-tabs{box-sizing:border-box;height:var(--ctrl);min-height:var(--ctrl);align-items:stretch}
+.seg button,.panes-tabs button{height:100%;min-height:0}
+/* sur téléphone, Éditeur et Graphe sont l'un sous l'autre dans le menu : la hauteur fixe les superposait */
+.more-primary .seg{height:auto;min-height:0}
+.more-primary .seg button{height:auto;min-height:var(--ctrl)}
+.segmented{box-sizing:border-box}
+.segmented button{height:calc(var(--ctrl) - 2px);min-height:calc(var(--ctrl) - 2px)}
+/* champ d'une ligne : même hauteur qu'un bouton posé à côté. Pas le titre de note, pas un texte long. */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not(.title-in):not(.tags-in):not(.big-search),
+select:not(.ico-btn){
+  box-sizing:border-box;height:var(--ctrl);min-height:var(--ctrl);padding-top:0;padding-bottom:0}
+.big-search,.qbar-ph,.qbar-ai{box-sizing:border-box;height:var(--ctrl-lg);min-height:var(--ctrl-lg)}
+.big-search{padding-top:0;padding-bottom:0;line-height:1.2}
+.qbar,.modal-actions,.att-acts,.bar-right,.new-row,.np-tools,.sv-keyrow,.btn-row{align-items:center}
+.btn[hidden],.ico-btn[hidden],.del[hidden],.tpl-b[hidden],.modal-note[hidden],.modal-send[hidden],
+.qbar-ph[hidden],.qbar-ai[hidden],.install-btn[hidden],.dw-b[hidden]{display:none}
+/* menus : ligne entière, texte à gauche, peut dépasser --ctrl si le libellé est long */
+.more-menu .ico-btn,.ed-more-menu .del,.new-menu .btn,.att-pop .ico-btn,.att-pop select,.send-menu button,.ctx button{
+  height:auto;width:100%;max-width:none;min-height:var(--ctrl);justify-content:flex-start;padding:0 var(--ctrl-px)}

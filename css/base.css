@@ -18,6 +18,11 @@
   --bad:#e79898;
   --display:'Big Shoulders Display','Big Shoulders Fallback',sans-serif;
   --mono:'JetBrains Mono','JetBrains Mono Fallback',ui-monospace,monospace;
+  /* tailles des boutons et des champs d'une même rangée (appliquées en fin de css/fit.css) */
+  --ctrl:40px;        /* hauteur standard : bouton, champ, segment */
+  --ctrl-lg:52px;     /* grande barre (recherche de l'accueil + boutons à côté) */
+  --ctrl-fs:.7rem;    /* taille de texte des boutons */
+  --ctrl-px:14px;     /* marge intérieure horizontale d'un bouton avec du texte */
 }
 /* ===== v7 : THÈMES (js/theme.js) — uniquement des variables ; la couleur d'accent (--fg, --acc-rgb) est posée par accent.js ===== */
 /* v34 : Néon = noir plat + une seule couleur forte, sans lueur. */
