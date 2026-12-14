@@ -5,7 +5,7 @@
    À l'import, TOUT est revérifié (on ne fait pas confiance au fichier) puis fusionné — rien n'est écrasé à l'aveugle.
    Utilisé par l'outil « Sauvegarde » (tools/sauvegarde.js) et par le carnet (notes.html). */
 const BACKUP=(function(){
-const K={notes:'noxe-notes',fav:'averse-fav',recent:'averse-recent',fields:'averse-in',rain:'averse-rain',accent:'averse-accent',theme:'averse-theme'};
+const K={notes:'noxe-notes',fav:'averse-fav',recent:'averse-recent',fields:'averse-in',rain:'averse-rain',accent:'averse-accent',theme:'averse-theme',corners:'averse-corners'};
 const THEMES=['chaude','encre','classique','neon','terminal','orage'];   // v7 (même liste que js/theme.js) — v32 : nouveaux styles
 const OLD_THEMES={papier:'encre',defaut:'chaude'};                    // v32 : anciennes sauvegardes
 const normTheme=t=>typeof t==='string'&&Object.prototype.hasOwnProperty.call(OLD_THEMES,t)?OLD_THEMES[t]:t;
@@ -42,6 +42,7 @@ function build(){
   /* v6 : couleur d'accent (absente = violet d'origine) et modèles */
   const acc=raw(K.accent);if(acc&&RE_HEX.test(acc))data.settings.accent=acc.toLowerCase();
   const th=normTheme(raw(K.theme));if(th&&THEMES.includes(th)&&th!=='chaude')data.settings.theme=th;   // v7 : thème (absent = défaut, Nuit chaude depuis v32)
+  const co=raw(K.corners);if(co==='none'||co==='g1'||co==='g2')data.settings.corners=co;   // v34 : coins (absent = selon le style)
   if(typeof TPL!=='undefined'){const t=TPL.payload();if(Object.keys(t.items).length||Object.keys(t.deleted).length)data.templates=t;}
   return{data,skipped};
 }
@@ -87,6 +88,7 @@ function validate(d){
     if(st.rain==='on'||st.rain==='off')clean.settings.rain=st.rain;else if(st.rain!=null)rejected++;
     if(typeof st.accent==='string'&&RE_HEX.test(st.accent))clean.settings.accent=st.accent.toLowerCase();else if(st.accent!=null)rejected++;
     if(typeof st.theme==='string'&&THEMES.includes(normTheme(st.theme)))clean.settings.theme=normTheme(st.theme);else if(st.theme!=null)rejected++;
+    if(st.corners==='none'||st.corners==='g1'||st.corners==='g2')clean.settings.corners=st.corners;else if(st.corners!=null)rejected++;
     /* v6 : modèles — chaque modèle est revérifié (TPL.clean) ; on n'en garde que des propres */
     const tp=d.templates;
     if(tp&&typeof tp==='object'&&typeof TPL!=='undefined'){
@@ -131,6 +133,7 @@ function apply(clean){
   if(s.rain){if(window.rainToggle)rainToggle(s.rain==='on');else try{localStorage.setItem(K.rain,s.rain);}catch(e){}}
   if(s.theme){if(typeof THEME!=='undefined')THEME.set(s.theme);else try{localStorage.setItem(K.theme,s.theme);}catch(e){}}
   if(s.accent){if(typeof ACCENT!=='undefined')ACCENT.set(s.accent);else try{localStorage.setItem(K.accent,s.accent);}catch(e){}}
+  if(s.corners){if(typeof THEME!=='undefined'&&THEME.setCorners)THEME.setCorners(s.corners);else try{localStorage.setItem(K.corners,s.corners);}catch(e){}}
   let templates=0;
   if(clean.templates&&typeof TPL!=='undefined'){templates=TPL.merge(clean.templates);if(window.tplRefresh)tplRefresh();}
   if(typeof NOXE!=='undefined'&&NOXE.notesChanged)NOXE.notesChanged();

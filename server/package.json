@@ -2,7 +2,7 @@
   "name": "averse-sync",
   "private": true,
   "version": "31.0.0",
-  "description": "Serveur de synchro AVERSE (Cloudflare Worker + D1). Développement local uniquement dans cette passe.",
+  "description": "Serveur de synchro AVERSE (Cloudflare Worker + D1). Facultatif : l'appli marche aussi sans lui.",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --port 8788 --local",

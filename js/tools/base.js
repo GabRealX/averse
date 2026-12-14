@@ -430,6 +430,7 @@ const NOXE={
   /* v32 : petits menus « ⋯ » des outils (<details class="btn-more">) : se referment après un choix */
   document.addEventListener('click',e=>{const b=e.target.closest('.btn-pop button');if(b){const d=b.closest('details');if(d)d.open=false;}});
 
+  window.NOXE=NOXE;                                          /* accessible sans eval (CSP de l'accueil) */
   if(view.classList.contains('overlay'))view.addEventListener('click',e=>{if(e.target===view)closeTool();});
   addEventListener('keydown',e=>{
     if(!current)return;

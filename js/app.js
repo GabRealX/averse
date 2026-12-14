@@ -327,9 +327,13 @@ addEventListener('keydown',e=>{
   if(!homeV.hidden&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(!a||a===document.body||a.classList.contains('tool')))q.focus();
 });
 
-/* liens du pied de page (data.js) — uniquement des adresses http(s) */
-if(typeof SITE!=='undefined'&&$('footerLinks'))
-  $('footerLinks').innerHTML=SITE.links.filter(l=>/^https?:\/\//i.test(l.url)).map(l=>'<a href="'+esc(l.url)+'" target="_blank" rel="noopener">'+esc(l.label)+'</a>').join('');
+/* liens du pied de page (data.js) — uniquement des adresses http(s). Liste vide : le bloc est caché. */
+if(typeof SITE!=='undefined'&&$('footerLinks')){
+  const links=(SITE.links||[]).filter(l=>l&&/^https?:\/\//i.test(l.url)&&l.label);
+  const host=$('footerLinks');
+  host.innerHTML=links.map(l=>'<a href="'+esc(l.url)+'" target="_blank" rel="noopener">'+esc(l.label)+'</a>').join('');
+  host.hidden=!links.length;
+}
 
 /* bascule de pluie (pied de page) */
 (function(){
