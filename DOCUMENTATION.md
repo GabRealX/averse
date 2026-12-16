@@ -76,6 +76,7 @@ Tous les outils sont listés dans **Autres outils** (`#/autres`), par famille : 
 | `#/pdf` | Images en PDF | Assembler des images en un seul PDF, en réordonnant les pages. |
 | `#/editeur` | Éditeur d’image | Recadrer, redimensionner, pivoter, régler les couleurs, ajouter un filigrane ou retirer le fond, étape par étape, sur une seule image. |
 | `#/ocr` | Texte d’une image (OCR) | Lire le texte d’une photo, d’un scan ou d’une capture (français, anglais). Tout se passe sur l’appareil. Le moteur (Tesseract.js) n’est téléchargé qu’à la première utilisation, puis il marche hors ligne. |
+| `#/transcrire` | Transcription | Audio ou vidéo (un cours, un mémo) → texte. Glisser un fichier, ou enregistrer au micro. Par défaut Whisper sur l’appareil (modèle léger ou meilleur, français, ou une autre langue, ou Auto). WebGPU si le navigateur le peut, sinon le processeur. Les longs fichiers sont lus par morceaux de 30 s. On peut afficher les repères de temps, copier, télécharger un `.txt` ou un `.srt`, ou enregistrer une note. **→ Envoyer vers…** envoie le texte vers un autre outil. Si une clé Groq, Mistral, OpenAI ou Gemini est déjà enregistrée, on peut envoyer l’audio à ce service à la place : rien ne part sans un clic. |
 | `#/pdfoutils` | Fusionner / découper des PDF | Assembler plusieurs PDF, ou extraire des pages (`1-3, 5…`). |
 
 ### Dev
@@ -175,7 +176,7 @@ Tu peux joindre une image ou un PDF (bouton **+ Joindre**, glisser-déposer ou c
 
 ### Tiroir Contenu
 
-Le bouton **Contenu** (barre du haut à l’accueil, barre du carnet sur un grand écran, ou **⋯ → Contenu** sur téléphone) et le raccourci **Ctrl+Espace** ouvrent un tiroir, depuis l’accueil, un outil ou le carnet. On y voit **tout ce qui est vraiment gardé** : les notes du carnet, et les images, PDF et dessins joints à une note. Grille ou liste, recherche, filtre par type (ou par note, à gauche), tri par date, nom ou taille, aperçu, et la place utilisée.
+Le bouton **Contenu** (barre du haut à l’accueil, barre du carnet sur un grand écran, ou **⋯ → Contenu** sur téléphone) et le raccourci **Ctrl+Espace** ouvrent un tiroir, depuis l’accueil, un outil ou le carnet. On y voit **tout ce qui est vraiment gardé** : les notes du carnet, et les images, PDF et dessins joints à une note. Une transcription enregistrée dans le carnet apparaît ici comme une note : on peut l’ouvrir, ou l’envoyer vers un autre outil. Grille ou liste, recherche, filtre par type (ou par note, à gauche), tri par date, nom ou taille, aperçu, et la place utilisée.
 
 Actions : ouvrir la note, ouvrir ou télécharger le fichier, **Envoyer vers…** un outil (la même idée que dans un outil), renommer, supprimer (une confirmation, et la synchro est prévenue). Un dessin se modifie dans le carnet.
 
@@ -432,17 +433,17 @@ La langue des réponses se règle (Auto, Français, English). L’interface rest
 
 ## Hors-ligne et cache
 
-Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v36`.
+Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v37`.
 
 - Les pages HTML sont d’abord cherchées sur le réseau (pour voir une nouvelle version tout de suite si tu es en ligne), et prises dans le cache si tu es hors ligne.
 - Le reste est d’abord pris dans le cache, puis mis à jour en arrière-plan.
-- L’OCR (~11 Mo), le moteur d’IA locale, KaTeX, la bibliothèque PDF et le QR code **ne sont pas** téléchargés à l’installation. Ils le sont à la première utilisation, dans des caches à part (`averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, plus `transformers-cache` pour le modèle), qui survivent aux mises à jour du site.
+- L’OCR (~11 Mo), le moteur d’IA locale, le modèle Whisper de la transcription, KaTeX, la bibliothèque PDF et le QR code **ne sont pas** téléchargés à l’installation. Ils le sont à la première utilisation, dans des caches à part (`averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, plus `transformers-cache` pour les modèles), qui survivent aux mises à jour du site. Whisper utilise les mêmes adresses que la recherche par le sens (Hugging Face et le moteur déjà autorisé) : pas de nouveau site dans `connect-src`. L’aperçu du fichier est une adresse locale `blob:`, autorisée par `media-src` sur l’accueil.
 
-Ce nom de cache (`averse-v36`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
+Ce nom de cache (`averse-v37`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
 
-À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v35` → `averse-v36`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
+À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v36` → `averse-v37`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
 
-**Ce qui marche sans réseau après une 1re visite (vérifié en v33, ordinateur et téléphone).** L’accueil, la page de tous les outils, chacun des 29 outils, le carnet, la page de partage, et les bibliothèques déjà utilisées une fois : QR code, PDF, OCR (avec sa langue), KaTeX. L’IA par clé, elle, a besoin du réseau. La recherche locale par le sens marche hors ligne si le modèle est déjà téléchargé.
+**Ce qui marche sans réseau après une 1re visite (vérifié en v33, ordinateur et téléphone).** L’accueil, la page de tous les outils, chacun des 30 outils, le carnet, la page de partage, et les bibliothèques déjà utilisées une fois : QR code, PDF, OCR (avec sa langue), KaTeX. L’IA par clé, elle, a besoin du réseau. La recherche locale par le sens marche hors ligne si le modèle est déjà téléchargé. La transcription aussi, une fois Whisper téléchargé (environ 44 Mo pour le modèle léger, 80 Mo pour le meilleur, plus le moteur d’environ 22 Mo s’il n’est pas déjà là).
 
 Quand un nouveau service worker est prêt (à l’ouverture, au retour sur l’onglet, ou environ toutes les 30 minutes), un bandeau **Nouvelle version disponible · Recharger** s’affiche. Recharger enregistre d’abord une note en cours de frappe, puis active le nouveau service worker et recharge la page, une seule fois. GitHub Pages peut aussi garder un court instant l’ancien `sw.js`.
 
@@ -474,7 +475,7 @@ AVERSE ne supprime que ses propres caches (ceux dont le nom commence par `averse
 - `averse-sync` : clé maître de la nouvelle synchro, enveloppée par une clé d’appareil non extractible
 - `averse-ai` : vecteurs des notes et clé d’appareil pour l’IA
 
-**Caches :** `averse-v36` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
+**Caches :** `averse-v37` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache` (recherche par le sens et Whisper).
 
 La Sauvegarde complète reprend notes, pièces jointes, favoris, récents, champs d’outils (sans secrets), thème, couleur, coins, pluie et modèles. Elle ne reprend pas le jeton GitHub, les clés d’IA, ni les réglages de la synchro.
 
@@ -507,7 +508,7 @@ js/
   split.js          séparateurs du carnet
   md.js, math.js, attach.js, draw.js, photo.js, conflict.js
   vault.js, cloud.js
-  ai.js, ai-bar.js, ai-notes.js, ai-worker.js, ai-mark.js
+  ai.js, ai-bar.js, ai-notes.js, ai-worker.js, asr-worker.js, ai-mark.js
   circuit-core.js
   tools/            un fichier par famille d’outils (base.js est le moteur)
   vendor/           KaTeX, pdf-lib, qrcode, Tesseract, Transformers.js
@@ -527,7 +528,7 @@ Puis ouvre [http://localhost:8000](http://localhost:8000).
 
 ## Tests
 
-Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **262** tests dans `tests.html`, plus 23 tests du Worker (`cd server && npm test`) et un test de bout en bout de la synchro (`server/e2e/sync.e2e.mjs`, 52 vérifications contre le Worker local : depuis la v33, aussi les réglages IA chiffrés de A vers B, et l’envoi en attente hors ligne puis repris). Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
+Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **266** tests dans `tests.html`, plus 23 tests du Worker (`cd server && npm test`) et un test de bout en bout de la synchro (`server/e2e/sync.e2e.mjs`, 52 vérifications contre le Worker local : depuis la v33, aussi les réglages IA chiffrés de A vers B, et l’envoi en attente hors ligne puis repris). Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
 
 `tests.html?only=Graphe` ne lance que les tests dont le nom contient ce mot. On peut enchaîner plusieurs mots avec `|`.
 

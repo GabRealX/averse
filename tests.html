@@ -24,7 +24,7 @@ addEventListener('pagehide',()=>{try{const r=localStorage.getItem('averse-tests-
 <script>NOXE.noPersist=true;   /* les tests ne doivent pas écrire dans la mémoire des champs */</script>
 <script src="js/tools/reseau.js"></script><script src="js/tools/electronique.js"></script><script src="js/circuit-core.js"></script><script src="js/tools/circuit.js"></script><script src="js/tools/esp32.js"></script>
 <script src="js/tools/dev.js"></script><script src="js/tools/texte.js"></script><script src="js/tools/memo.js"></script>
-<script src="js/tools/encodage.js"></script><script src="js/tools/pdf.js"></script><script src="js/tools/carnet.js"></script><script src="js/tools/image.js"></script><script src="js/tools/editeur.js"></script><script src="js/tools/ocr.js"></script>
+<script src="js/tools/encodage.js"></script><script src="js/tools/pdf.js"></script><script src="js/tools/carnet.js"></script><script src="js/tools/image.js"></script><script src="js/tools/editeur.js"></script><script src="js/tools/ocr.js"></script><script src="js/tools/transcrire.js"></script>
 <script src="js/vault.js"></script><script src="js/attach.js"></script><script src="js/backup.js"></script><script src="js/tools/sauvegarde.js"></script><script src="js/detect.js"></script>
 <script src="js/math.js"></script><script src="js/ctxmenu.js"></script><script src="js/drawer.js"></script><script src="js/search.js"></script><script src="js/storage.js"></script><script src="js/md.js"></script><script src="js/share.js"></script><script src="js/ai-mark.js"></script>
 <link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/circuit.css">
@@ -2156,7 +2156,8 @@ T('Barre du carnet (v14) : à 320 / 360 / 375 / 390 px, menu + accueil + ⋯ seu
     for(const w of widths){
       F.style.width=w+'px';F.style.height='640px';
       if(W.barScroll)W.barScroll.update();
-      await sleep(80);
+      /* .ico-btn anime height .2s : au passage sous 600 px, --ctrl va de 40 à 44. 80 ms tombait au milieu (~43 px). */
+      await sleep(280);
       const d=W.document,bar=d.querySelector('.bar');
       if(d.getElementById('barL')||d.getElementById('barR')||d.getElementById('barNav'))bad.push(w+' : flèches encore dans le HTML');
       const menu=d.getElementById('menuBtn'),back=d.querySelector('a.back'),more=d.getElementById('moreBtn');
@@ -2670,8 +2671,8 @@ T('Installer l\'app (v33) : Réglages — vrai bouton si le navigateur le propos
     if(sws.display!=='standalone'||sws.scope!=='./'||!/^\.\//.test(sws.start_url))throw new Error('manifest : display/scope/start_url');
     for(const [sz,pur] of [['192x192','any'],['512x512','any'],['192x192','maskable'],['512x512','maskable']])if(!sws.icons.some(i=>i.sizes===sz&&i.purpose===pur))throw new Error('icône '+sz+' '+pur);
   }finally{if(F)F.remove();restoreLS(S);}});
-T('Hors ligne (v36) : tout le site est dans le cache (pages, CSS, JS, outils, polices, icônes), version averse-v36',async()=>{
-  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v36'/.test(sw))throw new Error('version du cache');
+T('Hors ligne (v37) : tout le site est dans le cache (pages, CSS, JS, outils, polices, icônes), version averse-v37',async()=>{
+  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v37'/.test(sw))throw new Error('version du cache');
   const A=[...sw.match(/const ASSETS = \[([\s\S]*?)\];/)[1].matchAll(/'\.\/([^']*)'/g)].map(m=>m[1]);
   const need=new Set();for(const pg of ['index.html','notes.html','share.html']){const h=await (await fetch(pg,{cache:'no-store'})).text();
     for(const m of h.matchAll(/(?:src|href)="((?:js|css|icons|fonts)\/[^"#?]+)"/g))need.add(m[1]);}
@@ -2904,6 +2905,143 @@ T('Boutons : même hauteur dans une rangée, icônes carrées, champ aligné, le
     near(h(nb),h(nm),'nouvelle note / ▾');near(w(nm),h(nm),'▾ carré');near(h(inp),h(nb),'recherche carnet / nouvelle note');
     return 'recherche '+h(q)+'px · barre '+h(seg)+'px';
   }finally{if(F)F.remove();restoreLS(S);if(window.THEME)THEME.apply(THEME.get());}});
+/* ---- Transcription (audio / vidéo) : format, interface, faux moteur. Pas de vrai téléchargement de modèle. ---- */
+function wavPcm(sec,freq){
+  const sr=16000,n=Math.floor(sr*sec),data=new Int16Array(n);
+  for(let i=0;i<n;i++)data[i]=Math.round(Math.sin(2*Math.PI*freq*i/sr)*8000);
+  const buf=new ArrayBuffer(44+data.byteLength),v=new DataView(buf);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+data.byteLength,true);w(8,'WAVE');w(12,'fmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  w(36,'data');v.setUint32(40,data.byteLength,true);new Int16Array(buf,44).set(data);
+  return new File([buf],'cours.wav',{type:'audio/wav'});
+}
+T('Transcription : SRT, texte, fusion des morceaux, réponse d\'un service, un audio part vers l\'outil',async()=>{
+  const A=NOXE.asr;
+  const srt=A.toSrt([{start:0,end:1.25,text:'Bonjour à tous.'},{start:65,end:66.25,text:'Salut.'}]);
+  if(srt!=='1\n00:00:00,000 --> 00:00:01,250\nBonjour à tous.\n\n2\n00:01:05,000 --> 00:01:06,250\nSalut.\n')throw new Error(JSON.stringify(srt));
+  if(A.srtTime(0)!=='00:00:00,000'||A.srtTime(3661.25)!=='01:01:01,250')throw new Error(A.srtTime(3661.25));
+  const plain=A.toTxt([{start:0,end:1,text:'Un.'},{start:1.2,end:2,text:'Deux.'},{start:8,end:9,text:'Trois.'}],false);
+  if(plain!=='Un. Deux.\n\nTrois.')throw new Error(JSON.stringify(plain));
+  const stamped=A.toTxt([{start:0.2,end:1,text:'Bonjour.'}],true);
+  if(stamped!=='[00:00] Bonjour.')throw new Error(stamped);
+  const merged=A.merge([
+    {offset:0,last:false,hop:25,chunks:[{timestamp:[0,2],text:'Bonjour.'},{timestamp:[26,29],text:'à couper'}]},
+    {offset:25,last:true,hop:25,chunks:[{timestamp:[1,4],text:'la suite.'}]}
+  ]);
+  if(merged.map(s=>s.text).join('|')!=='Bonjour.|la suite.')throw new Error(JSON.stringify(merged));
+  const api=A.fromApi({text:'x',segments:[{start:0.5,end:1.2,text:' Bonjour. '}]});
+  if(api.length!==1||api[0].text!=='Bonjour.'||api[0].start!==0.5||api[0].end!==1.2)throw new Error(JSON.stringify(api));
+  const gem=A.fromApi({candidates:[{content:{parts:[{text:'Salut'}]}}]},3);
+  if(gem[0].text!=='Salut'||gem[0].end!==3)throw new Error(JSON.stringify(gem));
+  if(!A.isMedia({type:'audio/mpeg',name:'a.mp3'})||!A.isMedia({type:'',name:'cours.webm'})||A.isMedia({type:'image/png',name:'a.png'}))throw new Error('type de fichier');
+  const keys=k=>NOXE.chainTargets(k).map(x=>x[0]).join(',');
+  if(keys({files:[new File(['x'],'cours.mp3',{type:'audio/mpeg'})]})!=='transcrire')throw new Error('chaînage audio');
+  if(keys({files:[new File(['x'],'film.mp4',{type:'video/mp4'})]})!=='transcrire')throw new Error('chaînage vidéo');
+  if(keys({files:[new File(['x'],'a.bin',{type:'application/octet-stream'})]})!=='encodage,base64')throw new Error('fichier ordinaire');
+  const pcm=await A.decode(wavPcm(0.5,440));
+  if(!(pcm instanceof Float32Array)||Math.abs(pcm.length-8000)>400)throw new Error('pcm '+pcm.length);
+});
+T('Transcription : interface, faux Whisper (pas de téléchargement), copie, SRT, carnet, Envoyer vers…',async()=>{const S=snap();
+  const old=NOXE.asr.workerFactory;
+  try{localStorage.setItem('noxe-notes','{"notes":{},"openId":null}');
+    NOXE.asr.workerFactory=()=>{const w={onmessage:null,onerror:null,terminate(){},postMessage(m){
+      if(m.type!=='run')return;
+      if(m.language!=='french'||m.model!=='tiny'||!(m.audio&&m.audio.length>1000)){
+        setTimeout(()=>w.onmessage&&w.onmessage({data:{type:'error',id:m.id,message:'mauvais appel'}}),10);return;}
+      setTimeout(()=>{w.onmessage({data:{type:'part',id:m.id,index:0,total:1,offset:0,last:true,hop:25,text:'Bonjour ceci est un test.',
+        chunks:[{timestamp:[0.2,1.4],text:'Bonjour ceci est un test.'}]}});
+        w.onmessage({data:{type:'done',id:m.id,device:'wasm'}});},15);}};return w;};
+    NOXE.open('transcrire',{files:[wavPcm(0.5,440)]});
+    has($('modal').textContent,'Transcription','Français','Sur cet appareil','Enregistrer au micro','Léger');
+    if(!$('tr_file')||!$('tr_mic')||!$('tr_go')||!$('drop'))throw new Error('boutons');
+    await until(()=>$('tr_out')&&/Bonjour ceci est un test/.test($('tr_out').value),8000);
+    if(/mauvais appel|Erreur/.test($('tr_st').textContent))throw new Error($('tr_st').textContent);
+    $('tr_time').click();
+    if($('tr_out').value!=='[00:00] Bonjour ceci est un test.')throw new Error($('tr_out').value);
+    let got=null;const oc=window.copy;window.copy=t=>{got=t;};try{$('tr_cp').click();}finally{window.copy=oc;}
+    if(got!==$('tr_out').value)throw new Error('copie '+got);
+    let blob=null,name='';const od=NOXE.download;NOXE.download=(b,n)=>{blob=b;name=n;};
+    try{$('tr_srt').click();}finally{NOXE.download=od;}
+    const srt=await blob.text();
+    if(name!=='cours.srt'||!/00:00:00,200 --> 00:00:01,400/.test(srt)||!/Bonjour ceci est un test/.test(srt))throw new Error(name+' '+srt);
+    $('tr_note').click();
+    const notes=Object.values(getLS('noxe-notes').notes);
+    if(notes.length!==1||!/Bonjour/.test(notes[0].body)||!notes[0].tags.includes('transcription')||!/^Transcription — cours\.wav/.test(notes[0].title))throw new Error(JSON.stringify(notes[0]));
+    if((await NOXE.result()).text!==$('tr_out').value)throw new Error('résultat principal');
+    $('toSend').click();await until(()=>$('sendMenu')&&/JSON/.test($('sendMenu').textContent)&&/Carnet/.test($('sendMenu').textContent));
+    const md=NOXE.extract($('toolBody'));if(md!==$('tr_out').value)throw new Error('note '+JSON.stringify(md));
+  }finally{NOXE.asr.workerFactory=old;NOXE.close();restoreLS(S);}});
+T('Transcription : la recherche (whisper, voix, sous-titres), un fichier déposé, les 6 styles et les 3 coins',async()=>{const S=snap();
+  try{await frame('index.html#/',()=>W.NOXE&&W.NOXE.search&&W.NOXE.tools.some(t=>t.key==='transcrire'));
+    const N=W.NOXE;
+    for(const q of ['whisper','transcription','sous-titres','voix']){
+      const hit=N.search(q).find(r=>r.key==='transcrire');
+      if(!hit)throw new Error(q+' introuvable');
+      if((q==='whisper'||q==='transcription')&&N.search(q)[0].key!=='transcrire')throw new Error(q+' -> '+N.search(q)[0].key);
+    }
+    const d=W.document,file=()=>new W.File([new Uint8Array([1,2,3])],'cours.mp3',{type:'audio/mpeg'});
+    const rad=el=>parseFloat(W.getComputedStyle(el).borderTopLeftRadius)||0;
+    const shape=el=>{const cs=W.getComputedStyle(el);return cs.getPropertyValue('corner-top-left-shape')||cs.getPropertyValue('corner-shape')||'';};
+    /* le mode est posé AVANT d'ouvrir : le premier affichage de l'outil prend les bons coins */
+    async function opened(mode){
+      W.THEME.set('classique');
+      if(mode==='none')W.THEME.clearCorners();else W.THEME.setCorners(mode);
+      if(N.current())N.close();
+      const k=await N.routeFiles([file()],'open');
+      if(k!=='transcrire')throw new Error(k);
+      await until(()=>d.getElementById('tr_go')&&/cours\.mp3/.test(d.body.textContent));
+      return {drop:d.getElementById('drop'),btn:d.getElementById('tr_go'),meter:d.querySelector('.tr-meter')};
+    }
+    let ui=await opened('none');
+    if((d.documentElement.dataset.corners)||rad(ui.meter)!==0||rad(ui.btn)!==0||rad(ui.drop)!==0)throw new Error('carrés meter='+rad(ui.meter)+' btn='+rad(ui.btn)+' drop='+rad(ui.drop));
+    ui=await opened('g1');
+    if(d.documentElement.dataset.corners!=='g1'||rad(ui.meter)<8||rad(ui.btn)<8||rad(ui.drop)<8)throw new Error('G1 meter='+rad(ui.meter)+' drop='+rad(ui.drop)+' btn='+rad(ui.btn));
+    if(W.CSS.supports('corner-shape','squircle')&&/squircle|superellipse\(2\)/.test(shape(ui.meter)))throw new Error('G1 squircle '+shape(ui.meter));
+    ui=await opened('g2');
+    if(d.documentElement.dataset.corners!=='g2'||rad(ui.meter)<8||rad(ui.drop)<8||rad(ui.btn)<8)throw new Error('G2 meter='+rad(ui.meter)+' drop='+rad(ui.drop));
+    if(W.CSS.supports('corner-shape','squircle')&&!/squircle|superellipse\(2\)/.test(shape(ui.meter)))throw new Error('G2 '+shape(ui.meter));
+    for(const id of ['chaude','encre','classique','neon','terminal','orage']){
+      W.THEME.set(id);
+      const cs=W.getComputedStyle(ui.btn);
+      if(!cs.backgroundColor||cs.backgroundColor===cs.color)throw new Error(id+' bouton illisible '+cs.backgroundColor);
+      if(d.documentElement.dataset.theme!==id)throw new Error('thème '+id);
+    }
+    W.ACCENT.set('#e11d48');
+    const fg=W.getComputedStyle(d.documentElement).color;
+    if(!fg||fg==='rgba(0, 0, 0, 0)')throw new Error('accent');
+  }finally{if(F)F.remove();restoreLS(S);if(window.THEME)THEME.apply(THEME.get());}});
+T('Transcription : une clé Groq ou Gemini envoie l\'audio seulement chez elle, jamais la clé dans l\'adresse',async()=>{const S=snap();
+  try{await frame('index.html#/',()=>W.AI&&W.AI.transcribeAudio);await W.AI.ready;
+    await W.AI.setKey('groq','gsk_TEST_transcription_only_123456');
+    await W.AI.setKey('gemini',AIKEY);
+    await W.AI.setKey('openrouter','sk-or-TEST-not-stt-1234567890');
+    const ids=W.AI.sttChoices().map(c=>c.id);
+    if(ids.indexOf('groq')<0||ids.indexOf('gemini')<0)throw new Error('choix '+ids.join());
+    if(ids.indexOf('openrouter')>=0)throw new Error('OpenRouter ne transcrit pas');
+    const seen=[];const real=W.fetch;
+    W.fetch=async(url,o)=>{url=String(url);
+      if(!/audio\/transcriptions|generateContent/.test(url))return real.call(W,url,o);
+      if(/[?&]key=|gsk_|AIza/.test(url))throw new Error('clé dans l\'adresse');
+      seen.push({url,headers:o&&o.headers||{},cred:o&&o.credentials,body:o&&o.body});
+      return new W.Response(JSON.stringify({text:'Bonjour tout le monde.',segments:[{start:0,end:1.5,text:'Bonjour tout le monde.'}]}),{status:200,headers:{'content-type':'application/json'}});};
+    const file=new W.File([new Uint8Array(32)],'cours.mp3',{type:'audio/mpeg'});
+    const j=await W.AI.transcribeAudio(file,{provider:'groq',language:'fr'});
+    if(!/api\.groq\.com\/openai\/v1\/audio\/transcriptions$/.test(seen[0].url))throw new Error(seen[0].url);
+    if(seen[0].headers.authorization!=='Bearer gsk_TEST_transcription_only_123456')throw new Error('auth');
+    if(seen[0].cred!=='omit'||!(seen[0].body instanceof W.FormData))throw new Error('envoi');
+    if(seen[0].body.get('model')!=='whisper-large-v3-turbo'||seen[0].body.get('language')!=='fr')throw new Error('champs');
+    const segs=W.NOXE.asr.fromApi(j);
+    if(segs[0].text!=='Bonjour tout le monde.'||segs[0].end!==1.5)throw new Error(JSON.stringify(segs));
+    seen.length=0;
+    await W.AI.transcribeAudio(file,{provider:'gemini',language:'fr'});
+    if(!/generativelanguage\.googleapis\.com\//.test(seen[0].url)||/[?&]key=/.test(seen[0].url))throw new Error(seen[0].url);
+    if(seen[0].headers['x-goog-api-key']!==AIKEY)throw new Error('en-tête gemini');
+    let big=false;try{await W.AI.transcribeAudio({size:25*1024*1024,name:'a.mp3',type:'audio/mpeg'},{provider:'groq'});}catch(e){big=/24 Mo/.test(e.message||'');}
+    if(!big)throw new Error('gros fichier accepté');
+    W.fetch=real;
+  }finally{if(F)F.remove();restoreLS(S);}});
 
 (async()=>{
   let ok=0,skip=0,run=0;const box=$('res');

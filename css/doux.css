@@ -221,3 +221,10 @@
   :root[data-corners="g2"] .cd-x,
   :root[data-corners="g2"] .nav-cd{corner-shape:squircle}
 }
+/* transcription : le lecteur et la barre suivent les coins choisis (carrés si pas d'attribut, G1, G2) */
+:root:is([data-corners="g1"],[data-corners="g2"]) .tr-prev,
+:root:is([data-corners="g1"],[data-corners="g2"]) .tr-meter{border-radius:var(--r);overflow:hidden}
+@supports (corner-shape:squircle){
+  :root[data-corners="g2"] .tr-prev,
+  :root[data-corners="g2"] .tr-meter{corner-shape:squircle}
+}

@@ -4,7 +4,7 @@
    Ce nom est la seule source de la version affichée (Signaler / infos techniques) : ne pas la recopier ailleurs.
    Tous les chemins sont RELATIFS à ce fichier : le site marche aussi dans un sous-dossier
    (ex. https://toi.github.io/averse/ sur GitHub Pages). */
-const CACHE = 'averse-v36';
+const CACHE = 'averse-v37';
 const SHARE = 'averse-share';          // contenu partagé en attente (lu puis vidé par app.js)
 /* OCR (v4) : Tesseract.js pèse ~11 Mo (moteur wasm + langues). Il n'est PAS dans ASSETS : sinon chaque visiteur
    téléchargerait 11 Mo à l'installation, même sans jamais utiliser l'OCR, et à chaque nouvelle version du site.
@@ -37,7 +37,7 @@ const ASSETS = [
   './js/accent.js', './js/search.js', './js/storage.js', './js/md-import.js', './js/templates.js', './js/notes-tpl.js', './js/md.js', './js/share.js', './js/share-view.js', './js/notes-share.js', './js/draw.js', './js/feedback.js',   // v6
   './js/tools/base.js', './js/tools/image.js', './js/tools/editeur.js', './js/tools/pdf.js', './js/tools/reseau.js',
   './js/tools/electronique.js', './js/circuit-core.js', './css/circuit.css', './js/tools/circuit.js', './js/tools/esp32.js', './js/tools/dev.js', './js/tools/encodage.js', './js/tools/carnet.js', './js/tools/texte.js', './js/tools/memo.js',
-  './js/tools/sauvegarde.js', './js/tools/ocr.js',
+  './js/tools/sauvegarde.js', './js/tools/ocr.js', './js/tools/transcrire.js', './js/asr-worker.js',
   './fonts/jbm-latin.woff2', './fonts/jbm-latin-ext.woff2', './fonts/bsd-latin.woff2', './fonts/bsd-latin-ext.woff2'
 ];
 

@@ -180,7 +180,9 @@ function useSuggest(i){
 sugBox.addEventListener('click',e=>{const b=e.target.closest('[data-sug]');if(!b)return;if(b.dataset.sug==='x'){clearSuggest();q.focus();}else useSuggest(+b.dataset.sug);});
 
 const isImg=f=>/^image\//.test(f.type),isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+const isAv=f=>NOXE.isMediaFile&&NOXE.isMediaFile(f);
 NOXE.fileChoices=files=>{
+  if(files.length===1&&isAv(files[0]))return[{key:'transcrire',label:'Transcrire (audio / vidéo)'}];
   if(files.every(isPdf))return[{key:'pdfoutils',label:files.length>1?'Fusionner ces PDF':'Découper / extraire des pages'}];
   if(files.every(isImg)){
     const l=[{key:'optimiser',label:'Optimiser'},{key:'convertir',label:'Convertir (PNG / JPG / WEBP)'}];
@@ -194,6 +196,7 @@ NOXE.fileChoices=files=>{
 function offerFiles(files,how){
   const list=NOXE.fileChoices(files).map(s=>Object.assign(s,{files:files}));
   if(how==='drop'&&files.every(isPdf)){NOXE.open('pdfoutils',{files});return;}   // un PDF déposé : pas d'hésitation
+  if(files.length===1&&isAv(files[0])){NOXE.open('transcrire',{files});return;}
   if(NOXE.current())NOXE.close();
   const names=files.length>1?files.length+' fichiers':files[0].name||'image collée';
   suggest(({drop:'Déposé : ',open:'Ouvert : ',share:'Partagé : '}[how]||'Collé : ')+names+' — que veux-tu en faire ?',list);
@@ -250,6 +253,7 @@ NOXE.routeFiles=async(files,how)=>{
   if(files.length===1&&(/^text\//.test(f.type)||/\.(txt|md|csv|log)$/i.test(f.name))){
     return NOXE.routeText(await readText(f),f.name.replace(/\.[^.]+$/,''));
   }
+  if(files.length===1&&isAv(f)){NOXE.open('transcrire',{files});return 'transcrire';}
   offerFiles(files,how||'open');
   return files.every(isImg)?'images':'fichier';
 };
