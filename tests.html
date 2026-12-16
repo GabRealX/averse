@@ -2671,8 +2671,8 @@ T('Installer l\'app (v33) : Réglages — vrai bouton si le navigateur le propos
     if(sws.display!=='standalone'||sws.scope!=='./'||!/^\.\//.test(sws.start_url))throw new Error('manifest : display/scope/start_url');
     for(const [sz,pur] of [['192x192','any'],['512x512','any'],['192x192','maskable'],['512x512','maskable']])if(!sws.icons.some(i=>i.sizes===sz&&i.purpose===pur))throw new Error('icône '+sz+' '+pur);
   }finally{if(F)F.remove();restoreLS(S);}});
-T('Hors ligne (v38) : tout le site est dans le cache (pages, CSS, JS, outils, polices, icônes), version averse-v38',async()=>{
-  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v38'/.test(sw))throw new Error('version du cache');
+T('Hors ligne (v39) : tout le site est dans le cache (pages, CSS, JS, outils, polices, icônes), version averse-v39',async()=>{
+  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v39'/.test(sw))throw new Error('version du cache');
   const A=[...sw.match(/const ASSETS = \[([\s\S]*?)\];/)[1].matchAll(/'\.\/([^']*)'/g)].map(m=>m[1]);
   const need=new Set();for(const pg of ['index.html','notes.html','share.html']){const h=await (await fetch(pg,{cache:'no-store'})).text();
     for(const m of h.matchAll(/(?:src|href)="((?:js|css|icons|fonts)\/[^"#?]+)"/g))need.add(m[1]);}
@@ -2766,6 +2766,43 @@ T('Contenu : tiroir (grille, liste, recherche, aperçu, stockage), renommer, sup
     document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
     if(DRAWER.isOpen())throw new Error('Échap n\'a pas fermé');
   }finally{if(id){try{await ATT.remove(id);}catch(e){}}if(DRAWER.isOpen())DRAWER.close();restoreLS(S);}});
+T('Contenu (v39) : cartes lisibles — titre, aperçu sans Markdown, note sans titre = 1re ligne ; beaucoup de notes ne sont plus écrasées',async()=>{const S=snap();let Fi=null;
+  try{
+    const many=[];for(let i=0;i<24;i++)many.push({id:'cd_m'+i,title:'Note numéro '+i,body:'## Titre\n\nTexte **important** de la note '+i+' avec [[Liens]] et une liste :\n- un\n- deux',tags:['cours'],updated:1000+i});
+    many.push({id:'cd_u2',title:'',body:'Réunion vendredi 14h\nPréparer les maquettes.',updated:5000});
+    sNotes(many);
+    /* dans une iframe : tests.html ne charge pas css/drawer.css, l'accueil si */
+    Fi=document.createElement('iframe');Fi.style.cssText='width:390px;height:844px;border:0';document.body.appendChild(Fi);
+    await new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('onload accueil')),9000);Fi.onload=()=>{clearTimeout(t);res();};Fi.src='index.html';});
+    const W=Fi.contentWindow,d=W.document;
+    await until(()=>W.DRAWER&&d.getElementById('contentDrawer')===null,8000);await sleep(300);
+    W.localStorage.removeItem('averse-drawer');
+    W.DRAWER.open();await sleep(200);
+    const q=d.getElementById('cdQ');q.value='';q.dispatchEvent(new W.Event('input',{bubbles:true}));
+    const all=d.querySelector('#cdSide [data-type="all"]');if(all)all.click();
+    const card=k=>d.querySelector('#cdMain [data-key="'+k+'"]');
+    const check=(c,view)=>{
+      if(!c)throw new Error(view+' : carte absente');
+      const txt=c.textContent;
+      if(!/Note numéro 3/.test(txt))throw new Error(view+' : titre absent : '+txt);
+      if(!/Texte important de la note 3/.test(txt)||/\*\*|##/.test(txt))throw new Error(view+' : aperçu absent ou Markdown visible : '+txt);
+      if(!c.querySelector('.cd-kind')||!/Note/.test(c.querySelector('.cd-kind').textContent))throw new Error(view+' : type absent');
+    };
+    d.querySelector('[data-view="grid"]').click();await sleep(60);
+    const c=card('note:cd_m3');check(c,'grille');
+    const u=card('note:cd_u2');if(!u||!/Réunion vendredi 14h/.test(u.querySelector('.cd-name').textContent))throw new Error('note sans titre : '+(u&&u.textContent));
+    if(!u.querySelector('.cd-snip')||!/Préparer les maquettes/.test(u.querySelector('.cd-snip').textContent))throw new Error('aperçu note sans titre');
+    const hs=[...d.querySelectorAll('#cdMain .cd-card')].map(x=>x.getBoundingClientRect().height);
+    if(Math.min(...hs)<60)throw new Error('carte écrasée en grille : '+Math.round(Math.min(...hs))+' px');
+    const nm=c.querySelector('.cd-name').getBoundingClientRect();
+    if(nm.height<8||nm.bottom>c.getBoundingClientRect().bottom+1)throw new Error('titre coupé');
+    if(d.getElementById('cdMain').scrollHeight<=d.getElementById('cdMain').clientHeight)throw new Error('la grille ne défile pas');
+    d.querySelector('[data-view="list"]').click();await sleep(60);
+    const l=card('note:cd_m3');check(l,'liste');
+    const ls=[...d.querySelectorAll('#cdMain .cd-card')].map(x=>x.getBoundingClientRect().height);
+    if(Math.min(...ls)<44)throw new Error('ligne écrasée en liste : '+Math.round(Math.min(...ls))+' px');
+    W.DRAWER.close();
+  }finally{if(Fi)Fi.remove();restoreLS(S);}});
 T('Contenu : « Envoyer vers… » ouvre l\'outil avec le fichier déjà stocké ; Échap ferme le tiroir sans fermer l\'outil',async()=>{const S=snap();let id=null;
   try{
     sNotes([{id:'cd_s',title:'Src',body:'hello',updated:2}]);
