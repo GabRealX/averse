@@ -2156,7 +2156,8 @@ T('Barre du carnet (v14) : à 320 / 360 / 375 / 390 px, menu + accueil + ⋯ seu
     for(const w of widths){
       F.style.width=w+'px';F.style.height='640px';
       if(W.barScroll)W.barScroll.update();
-      await sleep(80);
+      /* .ico-btn anime height .2s : au passage sous 600 px, --ctrl va de 40 à 44. 80 ms tombait au milieu (~43 px). */
+      await sleep(280);
       const d=W.document,bar=d.querySelector('.bar');
       if(d.getElementById('barL')||d.getElementById('barR')||d.getElementById('barNav'))bad.push(w+' : flèches encore dans le HTML');
       const menu=d.getElementById('menuBtn'),back=d.querySelector('a.back'),more=d.getElementById('moreBtn');
