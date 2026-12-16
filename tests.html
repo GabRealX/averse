@@ -2670,8 +2670,8 @@ T('Installer l\'app (v33) : Réglages — vrai bouton si le navigateur le propos
     if(sws.display!=='standalone'||sws.scope!=='./'||!/^\.\//.test(sws.start_url))throw new Error('manifest : display/scope/start_url');
     for(const [sz,pur] of [['192x192','any'],['512x512','any'],['192x192','maskable'],['512x512','maskable']])if(!sws.icons.some(i=>i.sizes===sz&&i.purpose===pur))throw new Error('icône '+sz+' '+pur);
   }finally{if(F)F.remove();restoreLS(S);}});
-T('Hors ligne (v35) : tout le site est dans le cache (pages, CSS, JS, outils, polices, icônes), version averse-v35',async()=>{
-  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v35'/.test(sw))throw new Error('version du cache');
+T('Hors ligne (v36) : tout le site est dans le cache (pages, CSS, JS, outils, polices, icônes), version averse-v36',async()=>{
+  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v36'/.test(sw))throw new Error('version du cache');
   const A=[...sw.match(/const ASSETS = \[([\s\S]*?)\];/)[1].matchAll(/'\.\/([^']*)'/g)].map(m=>m[1]);
   const need=new Set();for(const pg of ['index.html','notes.html','share.html']){const h=await (await fetch(pg,{cache:'no-store'})).text();
     for(const m of h.matchAll(/(?:src|href)="((?:js|css|icons|fonts)\/[^"#?]+)"/g))need.add(m[1]);}
@@ -2800,8 +2800,8 @@ T('Contenu : bouton et Ctrl+Espace sur l\'accueil, 6 thèmes, coins (carrés / a
     if(!/:root:is\(\[data-corners="g1"\],\[data-corners="g2"\]\) \.cdraw\{border-radius/.test(css)||!/data-corners="g2"\] \.cdraw/.test(css))throw new Error('règles de coins absentes');
     const btnH=()=>parseFloat(W.getComputedStyle(d.querySelector('.cdraw .btn')).height);
     const ctrl=W.getComputedStyle(d.documentElement).getPropertyValue('--ctrl').trim();
-    const want=parseFloat(ctrl)||40;
-    if(Math.abs(btnH()-want)>1)throw new Error('bouton '+btnH()+' ≠ --ctrl '+(ctrl||'40px'));
+    if(!ctrl)throw new Error('--ctrl absent');
+    if(Math.abs(btnH()-parseFloat(ctrl))>1)throw new Error('bouton '+btnH()+' ≠ --ctrl '+ctrl);
     if(Math.abs(parseFloat(W.getComputedStyle(d.querySelector('.cd-x')).width)-btnH())>1)throw new Error('fermer pas carré');
     if(Math.abs(parseFloat(W.getComputedStyle(d.querySelector('.cd-q')).height)-btnH())>1)throw new Error('recherche pas alignée');
     for(const id of ['chaude','encre','classique','neon','terminal','orage']){
@@ -2879,6 +2879,31 @@ T('Contenu : dans le carnet, bouton (barre sur grand écran, menu ⋯ sur télé
     try{await until(()=>{try{const N=W.NOXE;why=(N?N.current():'pas NOXE')+' '+W.location.pathname+' '+(W.document.body.textContent||'').replace(/\s+/g,' ').slice(0,80);return !!(N&&N.current()==='optimiser'&&/photo\.png/.test(W.document.body.textContent));}catch(e){why=String(e);return false;}},8000);}
     catch(e){throw new Error(e.message+' ('+why+')');}
   }finally{if(F)F.remove();if(id){try{await ATT.remove(id);}catch(e){}}restoreLS(S);}});
+T('Boutons : même hauteur dans une rangée, icônes carrées, champ aligné, les trois coins',async()=>{const S=snap();
+  const h=el=>Math.round(el.getBoundingClientRect().height),w=el=>Math.round(el.getBoundingClientRect().width);
+  const near=(a,b,n)=>{if(Math.abs(a-b)>1)throw new Error(n+' '+a+' / '+b);};
+  try{
+    await frame('index.html#/',()=>W.document.getElementById('qAi')&&!W.document.getElementById('qAi').hidden);
+    let d=W.document,q=d.getElementById('q'),ph=d.getElementById('qPhoto'),ia=d.getElementById('qAi');
+    near(h(q),h(ph),'recherche / photo');near(h(q),h(ia),'recherche / IA');
+    W.NOXE.open('json');await until(()=>d.querySelector('.modal-close'));
+    const star=d.querySelector('.modal-star'),send=d.querySelector('.modal-send'),x=d.querySelector('.modal-close');
+    near(h(star),h(send),'favori / envoyer');near(h(star),h(x),'favori / fermer');
+    near(w(star),h(star),'favori carré');near(w(x),h(x),'fermer carré');
+    for(const mode of ['none','g1','g2']){W.THEME.setCorners(mode);
+      near(h(star),h(send),'coins '+mode+' envoyer');near(h(star),h(x),'coins '+mode+' fermer');near(w(x),h(x),'coins '+mode+' carré');}
+    W.NOXE.close();F.remove();
+    await frame('notes.html',()=>W.document.querySelector('.seg button')&&W.document.getElementById('attAdd')&&W.document.getElementById('moreBtn'));
+    d=W.document;
+    const seg=d.querySelector('.seg'),ai=d.getElementById('aiBtn'),sy=d.getElementById('cloudBtn'),more=d.getElementById('moreBtn');
+    near(h(seg),h(ai),'éditeur / IA');near(h(seg),h(sy),'éditeur / synchro');near(h(seg),h(more),'éditeur / …');
+    near(w(more),h(more),'… carré');
+    const add=d.getElementById('attAdd'),sum=d.querySelector('.att-more>summary');
+    near(h(add),h(sum),'joindre / …');near(w(sum),h(sum),'joindre … carré');
+    const inp=d.getElementById('search'),nb=d.getElementById('newBtn'),nm=d.getElementById('newMoreBtn');
+    near(h(nb),h(nm),'nouvelle note / ▾');near(w(nm),h(nm),'▾ carré');near(h(inp),h(nb),'recherche carnet / nouvelle note');
+    return 'recherche '+h(q)+'px · barre '+h(seg)+'px';
+  }finally{if(F)F.remove();restoreLS(S);if(window.THEME)THEME.apply(THEME.get());}});
 
 (async()=>{
   let ok=0,skip=0,run=0;const box=$('res');
