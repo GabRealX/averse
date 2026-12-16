@@ -58,12 +58,16 @@
 .acc-th button{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:1px solid var(--line);color:var(--fg-soft);font:inherit;font-size:.6rem;padding:6px 2px;cursor:pointer}
 .acc-th button b{display:block;width:34px;height:24px;line-height:24px;text-align:center;font-weight:600;border:1px solid var(--line-2)}
 .acc-th button[aria-checked="true"]{border-color:var(--fg);color:var(--fg)}
-.th-chaude b{background:#171310;color:#f2d3a6;font-family:system-ui,sans-serif;border-radius:6px}
-.th-encre b{background:#f6f0e4;color:#3b2a1f;font-family:Georgia,serif;border-radius:6px}
+.th-chaude b{background:#1c1815;color:#f0e2cc;font-family:system-ui,sans-serif}
+.th-encre b{background:#f3efe4;color:#241c16;font-family:Georgia,serif}
 .th-classique b{background:#06060a;color:#ffffff;font-family:'JetBrains Mono',monospace}
-.th-neon b{background:#020108;color:#e670ff;text-shadow:0 0 6px #e670ff;font-family:'JetBrains Mono',monospace}
-.th-terminal b{background:#000;color:#4dff88;font-family:ui-monospace,monospace}
-.th-orage b{background:linear-gradient(160deg,#0a1020,#04060c);color:#ffffff;font-family:'JetBrains Mono',monospace}
+.th-neon b{background:#0c0c0c;color:#ff4d1c;font-family:'Big Shoulders Display',sans-serif;font-weight:600}
+.th-terminal b{background:#000;color:#3dff7a;font-family:ui-monospace,monospace}
+.th-orage b{background:#161a20;color:#d5dbe4;font-family:system-ui,sans-serif}
+.acc-corners{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.acc-corners button{background:transparent;border:1px solid var(--line-2);color:var(--fg-soft);font:inherit;font-size:.68rem;padding:8px 4px;cursor:pointer}
+.acc-corners button[aria-checked="true"]{border-color:var(--fg);color:var(--fg)}
+.acc-note{font-size:.66rem;color:var(--fg-faint);margin:6px 0 0;line-height:1.45}
 @media(max-width:520px){.acc-th{grid-template-columns:repeat(3,1fr)}}
 .acc-own{display:flex;align-items:center;gap:10px;margin:14px 0 10px;font-size:.74rem;color:var(--fg-soft)}
 .acc-dlg .acc-own input{width:52px;height:30px;padding:0 2px;cursor:pointer}

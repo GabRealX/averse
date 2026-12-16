@@ -7,7 +7,7 @@ body{overflow:hidden}
 /* ===== BARRE ===== */
 .bar{position:fixed;top:0;left:0;right:0;height:var(--bar);z-index:30;display:flex;align-items:center;
   justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);
-  background:linear-gradient(to bottom,rgba(var(--bg-rgb),.94),rgba(var(--bg-rgb),.7));backdrop-filter:blur(8px)}
+  background:var(--bg)}
 .bar-left{display:flex;align-items:center;gap:20px}
 .logo{font-size:.84rem;font-weight:500;letter-spacing:.14em;color:var(--fg)}
 .logo b{font-weight:300;color:var(--fg-faint)}
@@ -133,7 +133,7 @@ body{overflow:hidden}
 
 /* ===== FENÊTRE DE CONFIRMATION ===== */
 .modal-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
-  background:rgba(var(--bg-rgb),.74);backdrop-filter:blur(4px);padding:20px}
+  background:rgba(var(--bg-rgb),.78);padding:20px}
 .modal-card{width:100%;max-width:420px;background:var(--bg);border:1px solid var(--line-2);padding:26px}
 .m-title{font-family:var(--display);font-size:1.55rem;text-transform:uppercase;letter-spacing:.02em;color:var(--fg);margin-bottom:12px}
 .m-sub{font-size:.76rem;color:var(--fg-soft);line-height:1.65;margin-bottom:18px}

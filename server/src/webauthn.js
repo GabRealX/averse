@@ -111,6 +111,8 @@ export async function verifyRegistration({attestationObject, clientDataJSON, cha
   const att=await parseAttestation(attestationObject);
   await verifyRpId(att.rpIdHash,rpId);
   if(!(att.flags&0x01))throw new Error('presence');
+  /* L'inscription demande userVerification:'required' : la présence seule (toucher la clé) ne suffit pas. */
+  if(!(att.flags&0x04))throw new Error('verified');
   return{credId:b64url(att.credId),pubkey:JSON.stringify(att.pubkey),counter:att.counter};
 }
 
@@ -121,6 +123,7 @@ export async function verifyAssertion({authenticatorData, clientDataJSON, signat
   const p=parseAuthData(ad);
   await verifyRpId(p.rpIdHash,rpId);
   if(!p.userPresent)throw new Error('presence');
+  if(!p.userVerified)throw new Error('verified');
   const jwk=typeof pubkey==='string'?JSON.parse(pubkey):pubkey;
   const key=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:jwk.x,y:jwk.y},{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
   const hash=await sha256(cd.raw);

@@ -1,6 +1,6 @@
 # AVERSE — documentation
 
-AVERSE est une boîte à outils et un carnet de notes en HTML, CSS et JavaScript, sans serveur à soi. L’appli est en ligne à [https://gabrealx.github.io/averse/](https://gabrealx.github.io/averse/), le dépôt est [GabRealX/averse](https://github.com/GabRealX/averse).
+AVERSE est une boîte à outils et un carnet de notes en HTML, CSS et JavaScript. Tout marche dans le navigateur, même hors ligne. Une synchro chiffrée, facultative, peut passer par un petit serveur (dossier `server/`, Cloudflare Worker + D1). L’appli est en ligne à [https://gabrealx.github.io/averse/](https://gabrealx.github.io/averse/), le dépôt est [GabRealX/averse](https://github.com/GabRealX/averse). Le code est sous licence MIT (voir [LICENSE](LICENSE), Gabriel Muller / GabRealX, 2026).
 
 Cette page décrit ce qui existe réellement dans le code aujourd’hui. Pour une présentation courte, voir [README.md](README.md).
 
@@ -41,7 +41,7 @@ Une fois installée :
 - sur ordinateur (Chrome ou Edge), **Ouvrir avec** peut envoyer un PDF, une image, un `.json` ou un fichier texte vers AVERSE ;
 - sur Android, **Partager vers AVERSE** envoie un texte, un lien, une image ou un PDF dans une nouvelle note (tag « partage »). Safari sur iPhone ne gère pas cette cible de partage : on peut copier-coller, ou ouvrir le carnet et coller.
 
-Le titre AVERSE reste en haut de l’accueil, les liens sociaux en bas de page (ils sont définis dans `js/data.js`).
+Le titre AVERSE reste en haut de l’accueil. Le pied de page n’affiche des liens que s’il y en a dans `js/data.js` (la liste est vide : pas de faux comptes de plateformes).
 
 ## Accueil
 
@@ -252,15 +252,23 @@ Dans Chrome ou Edge, Ctrl+Maj+C est aussi le raccourci de l’inspecteur : selon
 
 Tous les réglages sont dans **une seule fenêtre, Réglages** : le lien en bas de l’accueil, ou **⋯ → Réglages** dans le carnet. On y trouve le **style** (1 clic), la synchro, la sauvegarde, le stockage, la pluie, les raccourcis, l’assistant IA et « signaler ».
 
-Trois **styles** :
+Trois **styles** (les identifiants enregistrés ne changent pas : `chaude`, `encre`, `classique`) :
 
-- **Nuit chaude** (par défaut) : fond brun très sombre, texte crème, boutons ambre, coins arrondis, texte en casse normale.
-- **Papier encre** : fond papier clair, texte encre brune, boutons terre cuite, titres en serif, coins arrondis.
-- **Classique** : l’ancien AVERSE, noir, police à chasse fixe, majuscules espacées, coins carrés.
+- **Nuit chaude** (par défaut) : fond brun charbon, texte crème, boutons laiton, texte en casse normale. Plat, sans lueur.
+- **Papier encre** : fond papier, texte encre, titres en serif, boutons terre cuite. Plat.
+- **Classique** : l’ancien AVERSE, noir, police à chasse fixe, majuscules espacées, coins carrés tant qu’on n’en choisit pas d’autres.
 
-Les coins arrondis de Nuit chaude et Papier encre utilisent `corner-shape: squircle` quand le navigateur le connaît (Chrome / Edge récents) : la courbe se raccorde au côté sans « cassure » (continuité de courbure). Ailleurs, c’est un `border-radius` classique : même taille, juste un arrondi circulaire. Rien à télécharger, aucun script. Tout est dans `css/doux.css`, actif seulement pour ces deux styles (attribut `data-doux` sur `<html>`).
+**Couleur et autres thèmes…** (dans Réglages) ouvre la fenêtre **Apparence** : les trois styles, les autres thèmes, la couleur d’accent, et les **coins**.
 
-**Couleur et autres thèmes…** (dans Réglages) ouvre la fenêtre **Apparence** : les trois styles, les autres thèmes (**Néon**, **Terminal**, **Nuit d’orage** : pluie plus dense, éclairs discrets ; aucun éclair si tu as demandé moins d’animations) et la couleur d’accent.
+Les autres thèmes : **Néon** (noir et une seule couleur forte, sans halo), **Terminal** (fond noir, texte vert, police à chasse fixe), **Nuit d’orage** (ardoise, pluie plus dense, éclairs discrets ; aucun éclair si tu as demandé moins d’animations).
+
+Les **coins** se choisissent à part, et s’appliquent à tous les styles :
+
+- **Carrés** : pas d’arrondi.
+- **Arrondi** : `border-radius` classique (courbe G1).
+- **Continu** : `corner-shape: squircle` quand le navigateur le connaît (Chrome / Edge récents). La courbe se raccorde au côté sans cassure (G2). Sinon, c’est le même arrondi que « Arrondi ».
+
+Rien à télécharger. Sans choix enregistré, Nuit chaude et Papier encre restent en Continu (comme avant), et les autres styles restent carrés. Le réglage est mémorisé dans `averse-corners` (`none`, `g1` ou `g2`) et dans la Sauvegarde.
 
 Un ancien réglage est repris tout seul : **Papier** devient **Papier encre** ; l’ancien **Défaut** (jamais enregistré) donne le nouveau défaut, Nuit chaude. Pour retrouver l’ancien look : Réglages → **Classique**. Les vieilles sauvegardes sont converties de la même façon à l’import.
 
@@ -392,8 +400,8 @@ Dans AVERSE (carnet), mets `http://127.0.0.1:8788` comme adresse du serveur (cha
 1. Crée un compte [Cloudflare](https://dash.cloudflare.com/sign-up) (e-mail, pas de carte pour le plan Free).
 2. Installe Wrangler : `npm i -g wrangler` puis `wrangler login`.
 3. Dans `server/` : crée la base `wrangler d1 create averse-sync`, copie l’`database_id` dans `wrangler.toml` (déjà fait pour le serveur de Gabriel ; à refaire seulement pour un autre compte).
-4. Applique le schéma : `wrangler d1 migrations apply averse-sync`.
-5. Enregistre les secrets : `wrangler secret put INVITE_SECRET` puis `wrangler secret put SESSION_SECRET`.
+4. Applique le schéma : `wrangler d1 migrations apply averse-sync`. La migration `0002` ajoute seulement deux index (défis et sessions expirés). Elle n’efface aucune note ni session encore valide. Le Worker retire tout seul les lignes déjà expirées.
+5. Enregistre les secrets : `wrangler secret put INVITE_SECRET` puis `wrangler secret put SESSION_SECRET`. Sans `SESSION_SECRET`, le Worker **en ligne** refuse d’ouvrir une session (erreur `config`, message explicite) au lieu d’utiliser un secret connu. En local (`localhost`, `127.0.0.1`) l’absence de secret reste tolérée, pour les tests et `wrangler dev`.
 6. Quand tu es prêt : `wrangler deploy`. L’URL ressemble à `https://averse-sync.<ton-compte>.workers.dev` ; pour un autre compte, change aussi `DEFAULT_URL` dans `js/sync.js`.
 7. Dans AVERSE, indique cette URL. Si tu utilises un nom de domaine personnel (pas `workers.dev`), ajoute-le aussi dans la CSP de `notes.html` (`connect-src`) et dans `ALLOWED_ORIGINS` (variable du Worker).
 
@@ -424,15 +432,15 @@ La langue des réponses se règle (Auto, Français, English). L’interface rest
 
 ## Hors-ligne et cache
 
-Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v34`.
+Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v35`.
 
 - Les pages HTML sont d’abord cherchées sur le réseau (pour voir une nouvelle version tout de suite si tu es en ligne), et prises dans le cache si tu es hors ligne.
 - Le reste est d’abord pris dans le cache, puis mis à jour en arrière-plan.
 - L’OCR (~11 Mo), le moteur d’IA locale, KaTeX, la bibliothèque PDF et le QR code **ne sont pas** téléchargés à l’installation. Ils le sont à la première utilisation, dans des caches à part (`averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, plus `transformers-cache` pour le modèle), qui survivent aux mises à jour du site.
 
-Ce nom de cache (`averse-v34`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
+Ce nom de cache (`averse-v35`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
 
-À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v32` → `averse-v33`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
+À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v34` → `averse-v35`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
 
 **Ce qui marche sans réseau après une 1re visite (vérifié en v33, ordinateur et téléphone).** L’accueil, la page de tous les outils, chacun des 29 outils, le carnet, la page de partage, et les bibliothèques déjà utilisées une fois : QR code, PDF, OCR (avec sa langue), KaTeX. L’IA par clé, elle, a besoin du réseau. La recherche locale par le sens marche hors ligne si le modèle est déjà téléchargé.
 
@@ -449,7 +457,8 @@ AVERSE ne supprime que ses propres caches (ceux dont le nom commence par `averse
 - `noxe-notes` : les notes
 - `averse-fav`, `averse-recent` : favoris et récents
 - `averse-in` : dernières valeurs des champs d’outils
-- `averse-theme`, `averse-accent`, `averse-rain`, `averse-split`, `averse-graph`, `averse-read` (mode lecture du carnet)
+- `averse-theme`, `averse-accent`, `averse-corners` (`none`, `g1` ou `g2`), `averse-rain`, `averse-split`, `averse-graph`, `averse-read` (mode lecture du carnet)
+- `noxe-notes-corrompu` : copie brute du carnet si le JSON enregistré ne se lit plus (les exemples ne l’écrasent pas)
 - `averse-tpl` : tes modèles de note
 - `averse-att` : la liste des pièces jointes (les fichiers sont dans IndexedDB)
 - `averse-cloud` : ancienne synchro Gist (jeton, identifiant) — **jamais exporté** dans la Sauvegarde
@@ -465,9 +474,9 @@ AVERSE ne supprime que ses propres caches (ceux dont le nom commence par `averse
 - `averse-sync` : clé maître de la nouvelle synchro, enveloppée par une clé d’appareil non extractible
 - `averse-ai` : vecteurs des notes et clé d’appareil pour l’IA
 
-**Caches :** `averse-v34` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
+**Caches :** `averse-v35` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
 
-La Sauvegarde complète reprend notes, pièces jointes, favoris, récents, champs d’outils (sans secrets), thème, couleur, pluie et modèles. Elle ne reprend pas le jeton GitHub, les clés d’IA, ni les réglages de la synchro.
+La Sauvegarde complète reprend notes, pièces jointes, favoris, récents, champs d’outils (sans secrets), thème, couleur, coins, pluie et modèles. Elle ne reprend pas le jeton GitHub, les clés d’IA, ni les réglages de la synchro.
 
 ## Structure des fichiers
 
@@ -518,7 +527,7 @@ Puis ouvre [http://localhost:8000](http://localhost:8000).
 
 ## Tests
 
-Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **259** tests dans `tests.html`, plus 16 tests du Worker (`cd server && npm test`) et un test de bout en bout de la synchro (`server/e2e/sync.e2e.mjs`, 52 vérifications contre le Worker local : depuis la v33, aussi les réglages IA chiffrés de A vers B, et l’envoi en attente hors ligne puis repris). Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
+Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **261** tests dans `tests.html`, plus 23 tests du Worker (`cd server && npm test`) et un test de bout en bout de la synchro (`server/e2e/sync.e2e.mjs`, 52 vérifications contre le Worker local : depuis la v33, aussi les réglages IA chiffrés de A vers B, et l’envoi en attente hors ligne puis repris). Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
 
 `tests.html?only=Graphe` ne lance que les tests dont le nom contient ce mot. On peut enchaîner plusieurs mots avec `|`.
 

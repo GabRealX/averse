@@ -23,7 +23,7 @@ Dans le carnet AVERSE, ouvre **Synchro** et indique `http://127.0.0.1:8788`.
 2. `wrangler login`
 3. `wrangler d1 create averse-sync` — copie l’identifiant dans `wrangler.toml`.
 4. `wrangler d1 migrations apply averse-sync`
-5. `wrangler secret put INVITE_SECRET` et `wrangler secret put SESSION_SECRET`
+5. `wrangler secret put INVITE_SECRET` et `wrangler secret put SESSION_SECRET` (obligatoire en ligne : sans ce secret, le Worker refuse les sessions)
 6. `wrangler deploy`.
 
 Détails, limites et invitations : voir `DOCUMENTATION.md`, sections « Synchro et sécurité » et « Déployer le serveur de synchro ».

@@ -1,8 +1,8 @@
-/* drawer.css — tiroir Contenu. Que des variables : les 6 thèmes et la couleur choisie suivent.
-   Coins : rien ici (carrés = mode « none », Classique / Néon / Terminal / Orage).
-   Nuit chaude et Papier encre ajoutent l'arrondi dans doux.css (G1), et le squircle si le navigateur le sait (G2). */
+/* drawer.css — tiroir Contenu. Que des variables : les 6 thèmes, la couleur choisie, et les coins (doux.css).
+   Hauteur des commandes : --ctrl (40 px, 44 px sur petit écran) comme les autres rangées.
+   Le repli ne sert que si la variable n'est pas encore posée. --ctrl-lg reste la grande recherche de l'accueil. */
 .nav-cd{background:none;border:0;padding:0 2px;margin:0;color:var(--fg-soft);font:inherit;font-size:inherit;
-  letter-spacing:inherit;text-transform:inherit;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+  letter-spacing:inherit;text-transform:inherit;cursor:pointer;min-height:var(--ctrl,40px);display:inline-flex;align-items:center}
 .nav-cd:hover,.nav-cd:focus-visible{color:var(--fg)}
 @media(max-width:480px){.nav-links{gap:8px}.nav-cd{letter-spacing:0;padding:0}}
 
@@ -16,23 +16,25 @@ body.cd-on{overflow:hidden}
 .cd-title{flex:none;min-width:0}
 .cd-title #cdT{font:600 1rem var(--display,var(--mono));letter-spacing:.08em;text-transform:uppercase;color:var(--fg);margin:0;line-height:1.1}
 .cd-sub{display:block;font-size:.62rem;color:var(--fg-faint);letter-spacing:.04em}
-.cd-q{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line-2);color:var(--fg);font:inherit;font-size:.85rem;padding:8px 10px}
+.cd-q{flex:1;min-width:0;box-sizing:border-box;height:var(--ctrl,40px);min-height:var(--ctrl,40px);background:var(--bg);border:1px solid var(--line-2);color:var(--fg);font:inherit;font-size:var(--ctrl-fs,.7rem);padding:0 10px}
 .cd-q:focus{border-color:var(--pop,var(--fg));outline:none}
 .cd-sort{flex:none;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-faint);display:flex;align-items:center;gap:6px}
-.cd-sort select{background:var(--bg);color:var(--fg);border:1px solid var(--line-2);font:inherit;font-size:.75rem;padding:6px 8px;text-transform:none;letter-spacing:0}
-.cd-views{display:flex;gap:4px;flex:none}
-.cdraw .btn{background:transparent;border:1px solid var(--line-2);color:var(--fg-soft);font-family:inherit;
-  font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;padding:8px 10px;cursor:pointer}
+.cd-sort select{box-sizing:border-box;height:var(--ctrl,40px);min-height:var(--ctrl,40px);background:var(--bg);color:var(--fg);border:1px solid var(--line-2);font:inherit;font-size:var(--ctrl-fs,.7rem);padding:0 8px;text-transform:none;letter-spacing:0}
+.cd-views{display:flex;gap:4px;flex:none;align-items:center}
+.cdraw .btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:var(--ctrl,40px);min-height:var(--ctrl,40px);
+  background:transparent;border:1px solid var(--line-2);color:var(--fg-soft);font-family:inherit;
+  font-size:var(--ctrl-fs,.7rem);letter-spacing:.06em;text-transform:uppercase;padding:0 var(--ctrl-px,14px);line-height:1;cursor:pointer}
 .cdraw .btn:hover,.cdraw .btn:focus-visible{border-color:var(--pop,var(--fg));color:var(--fg)}
 .cdraw .btn.on,.cdraw .btn.primary{background:var(--pop,var(--fg));color:var(--on-pop,var(--bg));border-color:var(--pop,var(--fg))}
 .cdraw .btn.danger{border-color:var(--bad);color:var(--bad);background:transparent}
 .cdraw .btn.danger:hover{background:var(--bad);color:var(--bg)}
-.cd-x{flex:none;width:44px;height:44px;border:1px solid var(--line-2);background:transparent;color:var(--fg);cursor:pointer;font:inherit;font-size:1rem}
+.cd-x{flex:none;box-sizing:border-box;width:var(--ctrl,40px);min-width:var(--ctrl,40px);height:var(--ctrl,40px);min-height:var(--ctrl,40px);padding:0;
+  border:1px solid var(--line-2);background:transparent;color:var(--fg);cursor:pointer;font:inherit;font-size:var(--ctrl-fs,.7rem);line-height:1}
 .cd-x:hover{border-color:var(--fg)}
 .cd-body{flex:1;min-height:0;display:flex}
 .cd-side{position:relative;width:190px;flex:none;overflow:auto;border-right:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:2px;background:transparent}
 .cd-side button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;
-  background:transparent;border:1px solid transparent;color:var(--fg-soft);font:inherit;font-size:.78rem;padding:7px 8px;cursor:pointer;min-height:36px}
+  background:transparent;border:1px solid transparent;color:var(--fg-soft);font:inherit;font-size:var(--ctrl-fs,.7rem);padding:0 8px;cursor:pointer;min-height:var(--ctrl,40px)}
 .cd-side button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cd-side button small{color:var(--fg-faint);font-size:.66rem;flex:none}
 .cd-side button.on,.cd-side button:hover{border-color:var(--pop,var(--fg));color:var(--fg);background:rgba(var(--pop-rgb,var(--acc-rgb)),.12)}

@@ -54,7 +54,7 @@ async function route(req, env, ctx){
   if(path==='/auth/register/finish'&&req.method==='POST'){
     if(!allowedOrigin(origin,env))return withCors(err(403,'origin','Origine non autorisée.'));
     if(!AUTHLIMIT(ip,'reg'))return withCors(err(429,'rate','Trop de tentatives, réessaie plus tard.'));
-    return withCors(await auth.registerFinish(env,body,origin));
+    return withCors(await auth.registerFinish(env,body,origin,req));
   }
   if(path==='/auth/login/begin'&&req.method==='POST'){
     if(!allowedOrigin(origin,env))return withCors(err(403,'origin','Origine non autorisée.'));
@@ -64,7 +64,7 @@ async function route(req, env, ctx){
   if(path==='/auth/login/finish'&&req.method==='POST'){
     if(!allowedOrigin(origin,env))return withCors(err(403,'origin','Origine non autorisée.'));
     if(!AUTHLIMIT(ip,'login'))return withCors(err(429,'rate','Trop de tentatives, réessaie plus tard.'));
-    return withCors(await auth.loginFinish(env,body,origin));
+    return withCors(await auth.loginFinish(env,body,origin,req));
   }
   if(path==='/auth/recover/begin'&&req.method==='POST'){
     if(!AUTHLIMIT(ip,'recover'))return withCors(err(429,'rate','Trop de tentatives, réessaie plus tard.'));
@@ -76,7 +76,7 @@ async function route(req, env, ctx){
   }
   if(path==='/auth/enroll/finish'&&req.method==='POST'){
     if(!AUTHLIMIT(ip,'enroll'))return withCors(err(429,'rate','Trop de tentatives, réessaie plus tard.'));
-    return withCors(await auth.enrollFinish(env,body,origin));
+    return withCors(await auth.enrollFinish(env,body,origin,req));
   }
   if(path==='/pair/join'&&req.method==='POST'){
     if(!AUTHLIMIT(ip,'pair'))return withCors(err(429,'rate','Trop de tentatives, réessaie plus tard.'));
@@ -115,13 +115,16 @@ async function route(req, env, ctx){
 
 export default {
   async fetch(req, env, ctx){
+    if(ctx&&env&&env.DB)ctx.waitUntil(auth.sweepExpired(env.DB).catch(err=>console.error('sweep', err&&(err.message||err))));
     try{return await route(req,env,ctx);}
     catch(e){
       console.error('worker', e && (e.stack||e.message||e));
       const cors=corsHeaders(req.headers.get('origin')||'',env);
+      const headers=Object.assign({'content-type':'application/json; charset=utf-8'},cors);
+      if(e&&e.code==='config')return new Response(JSON.stringify({error:'config',message:e.message||'SESSION_SECRET manquant.'}),{status:e.status||500,headers});
       const dev=String(env.SESSION_SECRET||'').startsWith('dev-');
       const message=dev?('Erreur du serveur : '+(e&&e.message||e)):'Erreur du serveur.';
-      return new Response(JSON.stringify({error:'server',message}),{status:500,headers:Object.assign({'content-type':'application/json; charset=utf-8'},cors)});
+      return new Response(JSON.stringify({error:'server',message}),{status:500,headers});
     }
   }
 };

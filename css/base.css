@@ -20,21 +20,19 @@
   --mono:'JetBrains Mono','JetBrains Mono Fallback',ui-monospace,monospace;
 }
 /* ===== v7 : THÈMES (js/theme.js) — uniquement des variables ; la couleur d'accent (--fg, --acc-rgb) est posée par accent.js ===== */
-html[data-theme="neon"]{--bg:#020108;--bg-rgb:2,1,8;--panel:#0a0614;--soft-a:.80;--faint-a:.50;--line-a:.18;--line2-a:.36;--glow:0 0 7px rgba(var(--acc-rgb),.55)}
-/* v32 : Nuit chaude (défaut) et Papier encre — leur forme (coins, casse, boutons) est dans css/doux.css */
-html[data-theme="chaude"]{--bg:#171310;--bg-rgb:23,19,16;--panel:#211b17;--soft-a:.80;--faint-a:.56;--line-a:.13;--line2-a:.24;
+/* v34 : Néon = noir plat + une seule couleur forte, sans lueur. */
+html[data-theme="neon"]{--bg:#0c0c0c;--bg-rgb:12,12,12;--panel:#141414;--soft-a:.86;--faint-a:.55;--line-a:.18;--line2-a:.34}
+/* Nuit chaude et Papier encre : casse et boutons dans css/doux.css. Coins : data-corners, pas le style. */
+html[data-theme="chaude"]{--bg:#1c1815;--bg-rgb:28,24,21;--panel:#26211d;--soft-a:.84;--faint-a:.58;--line-a:.14;--line2-a:.26;
   --mono:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;--ok:#9fcfa8;--bad:#eca295;
-  --pop:#e8b06a;--on-pop:#1d150e;--pop-rgb:232,176,106}
-html[data-theme="encre"]{--bg:#f6f0e4;--bg-rgb:246,240,228;--panel:#fffaf1;--soft-a:.84;--faint-a:.60;--line-a:.14;--line2-a:.26;
+  --pop:#b08958;--on-pop:#1c1815;--pop-rgb:176,137,88}
+html[data-theme="encre"]{--bg:#f3efe4;--bg-rgb:243,239,228;--panel:#faf7f0;--soft-a:.88;--faint-a:.64;--line-a:.16;--line2-a:.28;
   --mono:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
-  --display:Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif;--ok:#2e7046;--bad:#a5302f;
-  --pop:#b4532f;--on-pop:#fff8ee;--pop-rgb:180,83,47;color-scheme:light}
-html[data-theme="terminal"]{--bg:#000;--bg-rgb:0,0,0;--panel:#030a05;--soft-a:.74;--faint-a:.44;--line-a:.16;--line2-a:.30;
+  --display:Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif;--ok:#1e6b3a;--bad:#9c2b2b;
+  --pop:#7a3b2c;--on-pop:#faf7f0;--pop-rgb:122,59,44;color-scheme:light}
+html[data-theme="terminal"]{--bg:#000;--bg-rgb:0,0,0;--panel:#041208;--soft-a:.82;--faint-a:.50;--line-a:.18;--line2-a:.32;
   --mono:ui-monospace,'Cascadia Mono',Consolas,'DejaVu Sans Mono','Liberation Mono',monospace;--display:var(--mono);--code:var(--mono)}
-html[data-theme="orage"]{--bg:#04060c;--bg-rgb:4,6,12;--panel:#0a0e18;--soft-a:.70;--faint-a:.38}
-/* touches propres aux thèmes (peu de règles, toutes à base de variables) */
-html[data-theme="neon"] h1,html[data-theme="neon"] h2,html[data-theme="neon"] .logo,html[data-theme="neon"] a:hover{text-shadow:var(--glow)}
-
+html[data-theme="orage"]{--bg:#161a20;--bg-rgb:22,26,32;--panel:#1e242c;--soft-a:.82;--faint-a:.52;--line-a:.14;--line2-a:.28}
 html[data-theme="terminal"] h1,html[data-theme="terminal"] h2,html[data-theme="terminal"] h3{letter-spacing:.02em}
 /* éclair (Nuit d'orage) : voile très léger, jamais devant le contenu cliquable */
 .storm-flash{position:fixed;inset:0;pointer-events:none;z-index:0;background:rgba(var(--acc-rgb),.07);opacity:0}
