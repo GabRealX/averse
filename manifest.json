@@ -163,6 +163,14 @@
         ]
       },
       "launch_type": "single-client"
+    },
+    {
+      "action": "./index.html?open=file",
+      "accept": {
+        "audio/*": [".mp3", ".wav", ".m4a", ".ogg", ".flac", ".opus", ".aac", ".webm"],
+        "video/*": [".mp4", ".webm", ".mov", ".mkv"]
+      },
+      "launch_type": "single-client"
     }
   ],
   "share_target": {

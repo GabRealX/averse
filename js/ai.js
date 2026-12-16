@@ -198,7 +198,10 @@ async function enableLocal(){cfg.local=true;saveCfg();E.err='';await loadModel()
 async function disableLocal(){
   cfg.local=false;saveCfg();if(E.w){E.w.terminate();E.w=null;}E.state='off';E.p=0;E.wait.clear();VEC.clear();vecLoaded=false;vecModel='';QC.clear();VERS++;warmed=false;
   try{await idb('vec','readwrite',s=>s.clear());}catch(e){}
-  try{await caches.delete('transformers-cache');await caches.delete('averse-ai-1');}catch(e){}
+  /* le modèle de transcription (Whisper) partage ce cache : on n'efface que les modèles de recherche */
+    try{const c=await caches.open('transformers-cache');
+      for(const r of await c.keys())if(/multilingual-e5|all-MiniLM-L6-v2/.test(r.url))await c.delete(r);
+      await caches.delete('averse-ai-1');}catch(e){}
   emit();
 }
 
@@ -495,6 +498,69 @@ function streamView(out){
   };
 }
 
+/* ---------- transcription audio (outil Transcription) : clic explicite, clé seulement vers CE fournisseur ---------- */
+const STT={
+  groq:{model:'whisper-large-v3-turbo',max:24*1024*1024,mo:'24'},
+  mistral:{model:'voxtral-mini-latest',max:24*1024*1024,mo:'24'},
+  openai:{model:'whisper-1',max:24*1024*1024,mo:'24'},
+  gemini:{model:'',max:15*1024*1024,mo:'15'}
+};
+const STT_ORDER=['groq','mistral','openai','gemini'];
+function sttChoices(){
+  return STT_ORDER.filter(p=>KEYS[p]&&STT[p]).map(p=>({id:p,name:PROV[p].short,model:STT[p].model||cfg.model[p]||PROV[p].model}));
+}
+function baseFor(p){
+  if(p==='openai'&&cfg.provider==='openai'&&cfg.base)return cfg.base.replace(/\/+$/,'');
+  return PROV[p].base.replace(/\/+$/,'');
+}
+async function blobB64(file){
+  const buf=new Uint8Array(await file.arrayBuffer());let s='';
+  for(let i=0;i<buf.length;i+=0x8000)s+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
+  return btoa(s);
+}
+async function transcribeAudio(file,opt){
+  await ready;opt=opt||{};
+  const p=opt.provider;
+  if(!STT[p]||!KEYS[p])throw new Error('pas de clé pour ce service');
+  if(!online())throw new OfflineError();
+  if(!file||typeof file.size!=='number')throw new Error('fichier manquant');
+  if(file.size>STT[p].max)throw new Error('fichier trop gros pour ce service ('+STT[p].mo+' Mo maximum) — utilise la transcription sur cet appareil');
+  const lang=opt.language&&opt.language!=='auto'?String(opt.language).slice(0,8):'';
+  const signal=opt.signal;
+  if(p==='gemini'){
+    const b64=await blobB64(file);
+    const mime=/^(audio|video)\//.test(file.type||'')?file.type:'audio/webm';
+    const url=baseFor('gemini')+'/models/'+encodeURIComponent(cfg.model.gemini||PROV.gemini.model)+':generateContent';
+    const headers={'content-type':'application/json','x-goog-api-key':KEYS.gemini};
+    const body={contents:[{role:'user',parts:[
+      {text:'Transcris cet enregistrement mot pour mot. Réponds uniquement par la transcription, sans commentaire.'+(lang?' Langue : '+lang+'.':'')},
+      {inline_data:{mime_type:mime,data:b64}}
+    ]}],generationConfig:{temperature:0}};
+    const th=thinkFor(cfg.model.gemini||PROV.gemini.model);if(th)body.generationConfig.thinkingConfig=th;
+    const res=await window.fetch(url,{method:'POST',headers,body:JSON.stringify(body),signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',mode:'cors'});
+    if(!res.ok)throw new Error(errMsg(res.status,''));
+    return res.json();
+  }
+  const fd=new FormData();
+  fd.append('file',file,(file.name||'audio.webm').slice(0,120));
+  fd.append('model',STT[p].model);
+  fd.append('response_format','verbose_json');
+  fd.append('temperature','0');
+  if(lang)fd.append('language',lang);
+  if(p==='openai')fd.append('timestamp_granularities[]','segment');
+  const url=baseFor(p)+'/audio/transcriptions';
+  let res;
+  for(let att=0;;att++){
+    try{res=await window.fetch(url,{method:'POST',headers:{authorization:'Bearer '+KEYS[p]},body:fd,signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',mode:'cors'});}
+    catch(e){if(e&&e.name==='AbortError')throw e;if(!online())throw new OfflineError();throw new Error('réseau indisponible ('+host()+' injoignable)');}
+    if(![502,503,504].includes(res.status)||att>=1)break;
+    try{res.body&&res.body.cancel();}catch(e){}
+    await new Promise((ok,no)=>{const t=setTimeout(ok,1000);if(signal)signal.addEventListener('abort',()=>{clearTimeout(t);no(new DOMException('arrêté','AbortError'));},{once:true});});
+  }
+  if(!res.ok)throw new Error(errMsg(res.status,''));
+  return res.json();
+}
+
 const askPayload=(q,ex)=>'Question : '+q+'\n\nExtraits de mes notes :\n'+ex.map((x,i)=>'['+(i+1)+'] '+x.title+'\n'+x.t).join('\n\n');
 const flashCount=t=>(String(t).match(/^\s*Q\s*:/gim)||[]).length;
 
@@ -732,7 +798,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ai-setting
 
 return{PROV,MODELS,thinkFor,online,OfflineError,prepare,prewarm,t,uiLang,errMsg,streamView,warmed:()=>warmed,related,semPairs,plain,passages,timing:()=>Object.assign({},TIME),qCache:()=>QC.size,_vecs:()=>VEC,_nn:()=>nnStats(),_qvec:q=>qvec(q),embedQ:q=>qvec(q),
   TASKS,run,settings,ready,hasKey,fire,sysFor,setPref,askPayload,md,host,model,provider:()=>PROV[cfg.provider],IDX,rel:relOf,setKey,syncPart,syncReceive,syncAll,syncAllReceive,embed,enableLocal,disableLocal,indexNotes,similarTo,search,retrieve,ctxItems,
-  cfg:()=>JSON.parse(JSON.stringify(cfg)),local:()=>cfg.local,state:()=>E.state,stats,
+  cfg:()=>JSON.parse(JSON.stringify(cfg)),local:()=>cfg.local,state:()=>E.state,stats,sttChoices,transcribeAudio,
   set workerFactory(f){workerFactory=f;},onState(f){E.subs.add(f);return()=>E.subs.delete(f);},isOpen:()=>!!OPEN,close:()=>OPEN&&OPEN.close(),
   forget:async ids=>{for(const id of ids){VEC.delete(id);try{await idb('vec','readwrite',s=>s.delete(id));}catch(e){}}}};   // tests : retire des vecteurs précis
 })();

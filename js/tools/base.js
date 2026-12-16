@@ -258,9 +258,11 @@ const NOXE={
   const CHAIN={
     text:[['json'],['base64',{tab:'enc'}],['url'],['encodage'],['regex'],['qr'],['carnet']],
     image:[['optimiser'],['convertir'],['editeur'],['ocr'],['pdf']],
-    pdf:[['pdfoutils']]
+    pdf:[['pdfoutils']],
+    audio:[['transcrire']]
   };
-  const kindOf=r=>!r?null:r.text!=null?'text':r.files.every(f=>/^image\//.test(f.type))?'image':r.files.every(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name))?'pdf':'file';
+  const isAvFile=f=>typeof NOXE.isMediaFile==='function'?NOXE.isMediaFile(f):/^(audio|video)\//.test(f.type||'')||/\.(mp3|wav|m4a|ogg|flac|mp4|webm|mov|mkv)$/i.test(f.name||'');
+  const kindOf=r=>!r?null:r.text!=null?'text':r.files.every(f=>/^image\//.test(f.type))?'image':r.files.every(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name))?'pdf':r.files.every(isAvFile)?'audio':'file';
   NOXE.chainTargets=r=>{
     const k=kindOf(r);
     if(k==='file')return[['encodage'],['base64']].filter(x=>x[0]!==current);
