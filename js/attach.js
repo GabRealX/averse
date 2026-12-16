@@ -84,6 +84,17 @@ async function remove(id){
   const m=meta();if(!m.items[id])return false;
   delete m.items[id];m.deleted[id]=now();putMeta(m);await delBlob(id);revoke(id);changed('remove');return true;
 }
+/* nouveau nom : la date « updated » avance pour que la synchro (liste + fichier) reprenne le nom.
+   L'identifiant et les octets ne bougent pas. On garde l'extension si le nouveau nom n'en a pas. */
+function rename(id,name){
+  const m=meta(),x=m.items[id];if(!x)return null;
+  let n=String(name||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').trim().replace(/\s+/g,' ').slice(0,120);
+  if(!n)return null;
+  const ext=(/\.[^.]+$/.exec(x.name)||[''])[0];
+  if(ext&&!/\.[^.]+$/.test(n))n+=ext;
+  if(n===x.name)return x;
+  x.name=n;x.updated=now();putMeta(m);changed('rename');return x;
+}
 async function removeNote(noteId){const l=list(noteId);for(const x of l)await remove(x.id);return l.length;}
 const list=noteId=>Object.values(meta().items).filter(x=>!noteId||x.note===noteId).sort((a,b)=>a.created-b.created||(a.id<b.id?-1:1));
 const get=id=>meta().items[id]||null;
@@ -232,7 +243,7 @@ async function importAll(v){
   return n;
 }
 
-return{importFromGist,blob:getBlob,DRAWT,add,remove,removeNote,list,get,used,url,open,download,resolve,payload,merge,syncBlobs,sig,exportAll,validate,importAll,
+return{importFromGist,blob:getBlob,DRAWT,add,remove,removeNote,rename,list,get,used,url,open,download,resolve,payload,merge,syncBlobs,sig,exportAll,validate,importAll,
   pref,setPref,on:f=>listen.push(f),mo,MAX,TOTAL,MAXN,TYPES,AttError,getBlob,haveIds,
   _seal:seal,_unseal:unseal,_dropBlob:id=>delBlob(id).then(()=>revoke(id)),_reset:async()=>{Object.keys(URLS).forEach(revoke);try{const d=await db();d.close();}catch(e){}dbp=null;}};
 })();

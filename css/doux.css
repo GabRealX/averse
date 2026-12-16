@@ -200,3 +200,24 @@
 :root[data-doux] .toast{background:var(--pop);color:var(--on-pop)}
 :root[data-theme="encre"] .side{background:var(--panel)}
 :root[data-doux] .set-th[aria-checked="true"]{border-color:var(--pop);box-shadow:inset 0 0 0 1px var(--pop)}
+/* tiroir Contenu : mêmes coins que le reste (aucun / G1 / G2), quel que soit le style */
+:root:is([data-corners="g1"],[data-corners="g2"]) .cdraw{border-radius:var(--r-l) var(--r-l) 0 0}
+:root:is([data-corners="g1"],[data-corners="g2"]) .cd-card,
+:root:is([data-corners="g1"],[data-corners="g2"]) .cd-side button,
+:root:is([data-corners="g1"],[data-corners="g2"]) .cd-thumb,
+:root:is([data-corners="g1"],[data-corners="g2"]) .cd-pv,
+:root:is([data-corners="g1"],[data-corners="g2"]) .cd-q,
+:root:is([data-corners="g1"],[data-corners="g2"]) .cd-sort select,
+:root:is([data-corners="g1"],[data-corners="g2"]) .cd-x,
+:root:is([data-corners="g1"],[data-corners="g2"]) .nav-cd{border-radius:var(--r-s)}
+@supports (corner-shape:squircle){
+  :root[data-corners="g2"] .cdraw,
+  :root[data-corners="g2"] .cd-card,
+  :root[data-corners="g2"] .cd-side button,
+  :root[data-corners="g2"] .cd-thumb,
+  :root[data-corners="g2"] .cd-pv,
+  :root[data-corners="g2"] .cd-q,
+  :root[data-corners="g2"] .cd-sort select,
+  :root[data-corners="g2"] .cd-x,
+  :root[data-corners="g2"] .nav-cd{corner-shape:squircle}
+}

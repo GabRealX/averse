@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/ai.css">
 <link rel="stylesheet" href="css/circuit.css">
 <link rel="stylesheet" href="css/doux.css">
+<link rel="stylesheet" href="css/drawer.css">
 <link rel="stylesheet" href="css/fit.css">
 <script src="js/core.js"></script>
 <script src="js/fit.js"></script>
@@ -47,12 +48,14 @@
     <button class="ico-btn" id="cloudBtn" title="Synchro chiffrée entre tes appareils">Synchro</button>
     <span class="sync-state" id="cloudState" role="status" aria-live="polite" hidden></span>
     <button class="ico-btn install-btn" data-install hidden>Installer</button>
+    <button type="button" class="ico-btn cd-bar" id="contentBtn" data-content-btn title="Contenu : notes, images, PDF (Ctrl+Espace)">Contenu</button>
     <!-- v9 : actions secondaires regroupées dans « ... » sur ordinateur (la barre tient à toutes les largeurs, même en appli
          installée sous les boutons de fenêtre). Sur mobile, le menu s'efface et ses boutons défilent avec les autres. -->
     <div class="more" id="barMore">
       <button class="ico-btn more-btn" id="moreBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" title="Plus d'actions : fichier, export, sauvegarde, apparence, synchro…">...</button>
       <div class="more-menu" id="moreMenu" role="menu" aria-label="Plus d'actions">
         <div class="more-primary" id="morePrimary" hidden></div>
+        <button class="ico-btn" role="menuitem" data-content-btn title="Notes, images, PDF et dessins (Ctrl+Espace)">Contenu</button>
         <button class="ico-btn" id="readMenuBtn" role="menuitem" data-read-btn title="Masquer l'éditeur, lire l'aperçu en pleine largeur">Lecture</button>
         <button class="ico-btn" id="fileBtn" role="menuitem" title="Synchro : lie le carnet à un fichier (ex. dans ton dossier OneDrive / Google Drive)">Fichier</button>
         <button class="ico-btn" id="exportBtn" role="menuitem" title="Enregistre seulement tes notes dans un fichier">Export notes</button>
@@ -182,5 +185,6 @@
 <script defer src="js/conflict.js"></script>
 <script defer src="js/photo.js"></script>
 <script defer src="js/notes-share.js"></script>
+<script defer src="js/drawer.js"></script>
 </body>
 </html>

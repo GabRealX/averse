@@ -26,7 +26,7 @@ addEventListener('pagehide',()=>{try{const r=localStorage.getItem('averse-tests-
 <script src="js/tools/dev.js"></script><script src="js/tools/texte.js"></script><script src="js/tools/memo.js"></script>
 <script src="js/tools/encodage.js"></script><script src="js/tools/pdf.js"></script><script src="js/tools/carnet.js"></script><script src="js/tools/image.js"></script><script src="js/tools/editeur.js"></script><script src="js/tools/ocr.js"></script>
 <script src="js/vault.js"></script><script src="js/attach.js"></script><script src="js/backup.js"></script><script src="js/tools/sauvegarde.js"></script><script src="js/detect.js"></script>
-<script src="js/math.js"></script><script src="js/ctxmenu.js"></script><script src="js/search.js"></script><script src="js/storage.js"></script><script src="js/md.js"></script><script src="js/share.js"></script><script src="js/ai-mark.js"></script>
+<script src="js/math.js"></script><script src="js/ctxmenu.js"></script><script src="js/drawer.js"></script><script src="js/search.js"></script><script src="js/storage.js"></script><script src="js/md.js"></script><script src="js/share.js"></script><script src="js/ai-mark.js"></script>
 <link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/circuit.css">
 <script>
 /* Ouvre chaque outil comme le ferait un clic, remplit les champs, et compare avec des résultats vérifiés à la main.
@@ -2670,8 +2670,8 @@ T('Installer l\'app (v33) : Réglages — vrai bouton si le navigateur le propos
     if(sws.display!=='standalone'||sws.scope!=='./'||!/^\.\//.test(sws.start_url))throw new Error('manifest : display/scope/start_url');
     for(const [sz,pur] of [['192x192','any'],['512x512','any'],['192x192','maskable'],['512x512','maskable']])if(!sws.icons.some(i=>i.sizes===sz&&i.purpose===pur))throw new Error('icône '+sz+' '+pur);
   }finally{if(F)F.remove();restoreLS(S);}});
-T('Hors ligne (v33) : tout le site est dans le cache (pages, CSS, JS, outils, polices, icônes), version averse-v33',async()=>{
-  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v35'/.test(sw))throw new Error('version du cache');
+T('Hors ligne (v36) : tout le site est dans le cache (pages, CSS, JS, outils, polices, icônes), version averse-v36',async()=>{
+  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v36'/.test(sw))throw new Error('version du cache');
   const A=[...sw.match(/const ASSETS = \[([\s\S]*?)\];/)[1].matchAll(/'\.\/([^']*)'/g)].map(m=>m[1]);
   const need=new Set();for(const pg of ['index.html','notes.html','share.html']){const h=await (await fetch(pg,{cache:'no-store'})).text();
     for(const m of h.matchAll(/(?:src|href)="((?:js|css|icons|fonts)\/[^"#?]+)"/g))need.add(m[1]);}
@@ -2679,6 +2679,206 @@ T('Hors ligne (v33) : tout le site est dans le cache (pages, CSS, JS, outils, po
   if(!A.includes('notes.html')||!A.includes('manifest.json'))throw new Error('pages');
   const sy=await (await fetch('js/sync.js',{cache:'no-store'})).text();if(!/addEventListener\('online'/.test(sy)||!/Hors ligne · envoi en attente/.test(sy))throw new Error('synchro : reprise au retour du réseau');});
 
+/* ---- v34 : tiroir Contenu (notes + pièces jointes déjà stockées, pas de nouveau coffre) ---- */
+const cdRgb=hex=>{const n=parseInt(String(hex).replace('#',''),16);return[(n>>16)&255,(n>>8)&255,n&255];};
+const cdNear=(css,hex)=>{const m=String(css).match(/rgba?\(([^)]+)\)/);if(!m||!hex)return false;const p=m[1].split(',').map(s=>parseFloat(s)),w=cdRgb(hex);return w.every((v,i)=>Math.abs(v-p[i])<=2);};
+T('Contenu : catalogue (notes, image, PDF), recherche, filtre, tri ; pas de 2e coffre ; renommer / supprimer met à jour la synchro',async()=>{const S=snap();
+  const made=[];
+  try{
+    sNotes([{id:'cd_a',title:'Alpha',body:'aa',tags:['cours'],updated:1000},{id:'cd_b',title:'Bravo',body:'bbbbbbbbbb',updated:3000}]);
+    localStorage.setItem('averse-in',JSON.stringify({json:{j_in:'fichier-outil-pas-garde.bin'}}));
+    const img=await ATT.add('cd_a',await png(8,8,'photo.png'),{compress:false});
+    const pdf=await ATT.add('cd_b',new File(['%PDF-1.4 demo'],'doc.pdf',{type:'application/pdf'}));
+    made.push(img.id,pdf.id);
+    const all=DRAWER.catalog();
+    if(all.filter(x=>x.kind==='note').length!==2||!all.some(x=>x.kind==='image'&&x.name==='photo.png')||!all.some(x=>x.kind==='pdf'&&x.name==='doc.pdf'))throw new Error(all.map(x=>x.kind+':'+x.name).join(' | '));
+    if(all.some(x=>/fichier-outil/.test(x.name)))throw new Error('un fichier d\'outil a été stocké');
+    if(DRAWER.items({type:'note'}).length!==2)throw new Error('filtre notes');
+    if(DRAWER.items({type:'image'}).map(x=>x.name).join()!=='photo.png')throw new Error('filtre images');
+    if(DRAWER.items({type:'draw'}).length)throw new Error('dessin inventé');
+    const folder=DRAWER.items({folder:'cd_a',type:'all',q:''});
+    if(folder.length!==2||folder.some(x=>x.noteId!=='cd_a'))throw new Error('dossier note : '+folder.map(x=>x.name).join());
+    if(DRAWER.items({q:'phôto'}).map(x=>x.name).join()!=='photo.png')throw new Error('recherche');
+    const byName=DRAWER.items({q:'',type:'all',folder:null,sort:'name'});
+    if(byName[0].name!=='Alpha'||byName[byName.length-1].name!=='photo.png')throw new Error('tri nom : '+byName.map(x=>x.name).join(', '));
+    const byDate=DRAWER.items({sort:'date',q:'',type:'all',folder:null});
+    if(byDate[0].kind!=='pdf'||byDate[byDate.length-1].name!=='Alpha')throw new Error('tri date : '+byDate.map(x=>x.name).join(', '));
+    const bySize=DRAWER.items({sort:'size'});
+    for(let i=1;i<bySize.length;i++)if(bySize[i].size>bySize[i-1].size)throw new Error('tri taille');
+    const dbs0=indexedDB.databases?(await indexedDB.databases()).map(d=>d.name).filter(Boolean).sort().join():null;
+    let hits=0;const prev=window.cloudLater;window.cloudLater=()=>{hits++;};
+    const oldU=img.updated,ren=ATT.rename(img.id,'vacances');
+    if(!ren||ren.name!=='vacances.png'||!(ren.updated>oldU))throw new Error('rename : '+(ren&&ren.name));
+    if(ATT.payload().items[img.id].name!=='vacances.png')throw new Error('la synchro ne voit pas le nouveau nom');
+    if(!hits)throw new Error('cloudLater pas appelé');
+    ATT.rename(img.id,'vacances.png');if(hits!==1)throw new Error('renommage identique a bougé la date');
+    window.cloudLater=prev;
+    if(!DRAWER.renameNote('cd_b','Charlie'))throw new Error('renommer la note');
+    const nb=getLS('noxe-notes').notes.cd_b;if(nb.title!=='Charlie'||!(nb.updated>3000))throw new Error('note : '+JSON.stringify(nb));
+    if(await DRAWER.deleteNote('cd_a')!==true)throw new Error('suppression');
+    const nd=getLS('noxe-notes');if(nd.notes.cd_a||!nd.deleted.cd_a)throw new Error('pierre tombale note');
+    const ap=ATT.payload();if(ap.items[img.id]||!ap.deleted[img.id])throw new Error('pierre tombale pièce jointe');
+    if(dbs0){const dbs1=(await indexedDB.databases()).map(d=>d.name).filter(Boolean).sort().join();if(dbs0!==dbs1)throw new Error('nouvelle base : '+dbs1);}
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/averse-(files|assets|blobs|content)/.test(k||''))throw new Error('coffre inventé : '+k);}
+  }finally{for(const id of made){try{await ATT.remove(id);}catch(e){}}if(DRAWER.isOpen())DRAWER.close();restoreLS(S);}});
+T('Contenu : tiroir (grille, liste, recherche, aperçu, stockage), renommer, suppression annulée puis confirmée',async()=>{const S=snap();let id=null;
+  try{
+    sNotes([{id:'cd_u',title:'Visible',body:'bonjour le texte',updated:5}]);
+    const m=await ATT.add('cd_u',await png(6,6,'carte.png'),{compress:false});id=m.id;
+    DRAWER.open();if(!DRAWER.isOpen()||!$('contentDrawer'))throw new Error('pas ouvert');
+    await until(()=>/pièces jointes/.test($('cdUse').textContent)&&/50 Mo/.test($('cdUse').textContent));
+    has($('contentDrawer').textContent,'Visible','carte.png','Les fichiers déposés dans un outil');
+    $('cdMain').querySelector('[data-key="note:cd_u"]').click();
+    await until(()=>/bonjour le texte/.test($('cdPrev').textContent));
+    document.querySelector('#cdPrev [data-act="ren"]').click();
+    await until(()=>$('ctxIn'));$('ctxIn').value='Renommée';$('ctxIn').form.requestSubmit();
+    await until(()=>/Renommée/.test($('cdPrev').textContent));
+    if(getLS('noxe-notes').notes.cd_u.title!=='Renommée')throw new Error('titre pas enregistré');
+    $('cdMain').querySelector('[data-key="att:'+id+'"]').click();
+    document.querySelector('#cdPrev [data-act="del"]').click();
+    await until(()=>document.querySelector('.ctx-ov'));
+    document.querySelector('.ctx-ov [data-x]').click();
+    await sleep(30);if(!ATT.get(id))throw new Error('annuler a supprimé');
+    document.querySelector('#cdPrev [data-act="del"]').click();
+    await until(()=>document.querySelector('.ctx-ov [type=submit]'));
+    document.querySelector('.ctx-ov [type=submit]').click();
+    await until(()=>!ATT.get(id));
+    const gone=ATT.payload();if(gone&&gone.items&&gone.items[id])throw new Error('fichier encore dans la liste synchro');
+    if(gone&&!(gone.deleted&&gone.deleted[id]))throw new Error('pas de pierre tombale');
+    id=null;
+    sNotes([{id:'cd_u',title:'Visible',body:'bonjour',updated:5}]);
+    const m2=await ATT.add('cd_u',await png(4,4,'autre.png'),{compress:false});id=m2.id;
+    if(DRAWER.isOpen())DRAWER.close();DRAWER.open();
+    document.querySelector('[data-view="list"]').click();
+    if(!$('cdMain').classList.contains('is-list'))throw new Error('pas en liste');
+    document.querySelector('[data-view="grid"]').click();
+    if($('cdMain').classList.contains('is-list'))throw new Error('liste restée');
+    const q=$('cdQ');q.value='autre';q.dispatchEvent(new Event('input',{bubbles:true}));
+    await sleep(20);const cards=[...$('cdMain').querySelectorAll('[data-key]')];
+    if(cards.length!==1||!/autre\.png/.test(cards[0].textContent))throw new Error('recherche UI : '+cards.length);
+    document.querySelector('[data-type="note"]').click();
+    await sleep(20);if([...$('cdMain').querySelectorAll('[data-key]')].some(b=>/autre\.png/.test(b.textContent)))throw new Error('filtre notes a gardé l\'image');
+    const sp=new KeyboardEvent('keydown',{key:' ',code:'Space',ctrlKey:true,bubbles:true,cancelable:true});
+    document.dispatchEvent(sp);if(!sp.defaultPrevented||DRAWER.isOpen())throw new Error('Ctrl+Espace n\'a pas fermé');
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:' ',code:'Space',ctrlKey:true,bubbles:true,cancelable:true}));
+    if(!DRAWER.isOpen())throw new Error('Ctrl+Espace n\'a pas rouvert');
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+    if(DRAWER.isOpen())throw new Error('Échap n\'a pas fermé');
+  }finally{if(id){try{await ATT.remove(id);}catch(e){}}if(DRAWER.isOpen())DRAWER.close();restoreLS(S);}});
+T('Contenu : « Envoyer vers… » ouvre l\'outil avec le fichier déjà stocké ; Échap ferme le tiroir sans fermer l\'outil',async()=>{const S=snap();let id=null;
+  try{
+    sNotes([{id:'cd_s',title:'Src',body:'hello',updated:2}]);
+    const m=await ATT.add('cd_s',await png(8,8,'envoi.png'),{compress:false});id=m.id;
+    NOXE.open('uuid');
+    DRAWER.open();
+    const cq=$('cdQ');cq.value='';cq.dispatchEvent(new Event('input',{bubbles:true}));
+    document.querySelector('#cdSide [data-type="all"]').click();
+    $('cdMain').querySelector('[data-key="att:'+id+'"]').click();
+    await until(()=>document.querySelector('#cdPrev [data-go="optimiser"]'));
+    document.querySelector('#cdPrev [data-go="optimiser"]').click();
+    await until(()=>NOXE.current()==='optimiser'&&/envoi\.png/.test(text()),8000);
+    if(DRAWER.isOpen())throw new Error('tiroir resté ouvert');
+    DRAWER.open();
+    const esc=new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true});
+    document.dispatchEvent(esc);
+    if(DRAWER.isOpen())throw new Error('tiroir pas fermé');
+    if(NOXE.current()!=='optimiser')throw new Error('l\'outil a été fermé avec le tiroir');
+    NOXE.close();
+  }finally{NOXE.close();if(id){try{await ATT.remove(id);}catch(e){}}if(DRAWER.isOpen())DRAWER.close();restoreLS(S);}});
+T('Contenu : bouton et Ctrl+Espace sur l\'accueil, 6 thèmes, coins (carrés / arrondis / squircle), couleur choisie',async()=>{const S=snap();
+  try{
+    await frame('index.html#/',()=>W.DRAWER&&W.NOXE&&W.document.querySelector('[data-content-btn]'));
+    const d=W.document,b=d.querySelector('nav [data-content-btn]');
+    if(!b||!/Contenu/.test(b.textContent))throw new Error('bouton absent de la barre');
+    b.click();await until(()=>W.DRAWER.isOpen()&&d.querySelector('.cdraw'));
+    wkey(d.body,' ',{ctrlKey:true,code:'Space'});await until(()=>!W.DRAWER.isOpen());
+    wkey(d.body,' ',{ctrlKey:true,code:'Space'});await until(()=>W.DRAWER.isOpen());
+    const NX=W.NOXE;NX.open('uuid');wkey(d.body,'Escape');await until(()=>!W.DRAWER.isOpen());
+    if(NX.current()!=='uuid')throw new Error('Échap a quitté l\'outil');
+    W.DRAWER.open();const el=d.querySelector('.cdraw');
+    const css=await (await fetch('css/doux.css',{cache:'no-store'})).text();
+    if(!/:root:is\(\[data-corners="g1"\],\[data-corners="g2"\]\) \.cdraw\{border-radius/.test(css)||!/data-corners="g2"\] \.cdraw/.test(css))throw new Error('règles de coins absentes');
+    const btnH=()=>parseFloat(W.getComputedStyle(d.querySelector('.cdraw .btn')).height);
+    const ctrl=W.getComputedStyle(d.documentElement).getPropertyValue('--ctrl').trim();
+    if(!ctrl)throw new Error('--ctrl absent');
+    if(Math.abs(btnH()-parseFloat(ctrl))>1)throw new Error('bouton '+btnH()+' ≠ --ctrl '+ctrl);
+    if(Math.abs(parseFloat(W.getComputedStyle(d.querySelector('.cd-x')).width)-btnH())>1)throw new Error('fermer pas carré');
+    if(Math.abs(parseFloat(W.getComputedStyle(d.querySelector('.cd-q')).height)-btnH())>1)throw new Error('recherche pas alignée');
+    for(const id of ['chaude','encre','classique','neon','terminal','orage']){
+      W.THEME.set(id);if(W.THEME.clearCorners)W.THEME.clearCorners();await sleep(20);
+      if(d.documentElement.dataset.theme!==id)throw new Error('thème '+id);
+      const cs=W.getComputedStyle(el),rad=parseFloat(cs.borderTopLeftRadius)||0,doux=id==='chaude'||id==='encre';
+      if(!cs.backgroundColor||cs.backgroundColor==='rgba(0, 0, 0, 0)')throw new Error(id+' : fond transparent');
+      if(doux&&rad<8)throw new Error(id+' : arrondi '+rad+' (continu par défaut)');
+      if(!doux&&rad>0.5)throw new Error(id+' : coins '+rad+' (carrés par défaut)');
+      if(doux&&W.CSS.supports('corner-shape','squircle')){
+        const sh=cs.getPropertyValue('corner-top-left-shape')||cs.getPropertyValue('corner-shape');
+        if(!/squircle|superellipse\(2\)/.test(sh))throw new Error(id+' : pas de squircle (G2) : '+sh);
+      }
+    }
+    W.THEME.set('classique');W.THEME.setCorners('g1');await sleep(20);
+    if((parseFloat(W.getComputedStyle(el).borderTopLeftRadius)||0)<8)throw new Error('G1 sur Classique');
+    if(W.CSS.supports('corner-shape','squircle')){
+      const sh=W.getComputedStyle(el).getPropertyValue('corner-top-left-shape')||W.getComputedStyle(el).getPropertyValue('corner-shape');
+      if(/squircle|superellipse\(2\)/.test(sh))throw new Error('G1 ne doit pas être un squircle : '+sh);
+    }
+    W.THEME.setCorners('g2');await sleep(20);
+    if(W.CSS.supports('corner-shape','squircle')){
+      const sh=W.getComputedStyle(el).getPropertyValue('corner-top-left-shape')||W.getComputedStyle(el).getPropertyValue('corner-shape');
+      if(!/squircle|superellipse\(2\)/.test(sh))throw new Error('G2 : '+sh);
+    }
+    W.THEME.setCorners('none');await sleep(20);
+    if((parseFloat(W.getComputedStyle(el).borderTopLeftRadius)||0)>0.5)throw new Error('none devrait être carré');
+    W.THEME.clearCorners();
+    W.THEME.set('classique');W.ACCENT.set('#8fb4ff');await sleep(20);
+    const acc=d.documentElement.dataset.accent;
+    if(d.documentElement.dataset.accOwn!=='1'||!cdNear(W.getComputedStyle(el).color,acc))throw new Error('couleur du tiroir '+W.getComputedStyle(el).color+' ≠ '+acc);
+    W.THEME.set('encre');await sleep(20);
+    const acc2=d.documentElement.dataset.accent;
+    if(!cdNear(W.getComputedStyle(el).color,acc2))throw new Error('Papier encre : '+W.getComputedStyle(el).color+' ≠ '+acc2);
+    W.keysHelp.open();await sleep(40);has(d.getElementById('keysHelp').textContent,'Espace','Contenu');
+    W.keysHelp.close();W.DRAWER.close();
+  }finally{if(F)F.remove();restoreLS(S);if(window.THEME)THEME.apply(THEME.get());if(window.ACCENT)ACCENT.apply(ACCENT.get());}});
+T('Contenu : dans le carnet, bouton (barre sur grand écran, menu ⋯ sur téléphone) ; envoi vers un outil depuis la note',async()=>{const S=snap();let id=null;
+  try{
+    sNotes([{id:'cd_n',title:'Dans le carnet',body:'texte du carnet',updated:9}]);
+    const m=await ATT.add('cd_n',await png(8,8,'photo.png'),{compress:false});id=m.id;
+    F=document.createElement('iframe');F.style.cssText='width:1000px;height:700px;border:1px solid #333';document.body.appendChild(F);
+    await new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('onload carnet')),9000);F.onload=()=>{clearTimeout(t);res();};F.src='notes.html#cd_n';});
+    W=F.contentWindow;await sleep(300);
+    const info='url='+W.location.href+' ready='+W.document.readyState+' btn='+!!W.document.getElementById('contentBtn')+' api='+(typeof W.notesApi)+' drawer='+(typeof W.DRAWER);
+    if(!W.notesApi||!W.DRAWER||!W.document.getElementById('contentBtn'))throw new Error(info);
+    const d=W.document;
+    if(W.getComputedStyle(d.getElementById('contentBtn')).display==='none')throw new Error('bouton barre caché sur grand écran');
+    d.getElementById('contentBtn').click();
+    await sleep(250);
+    const box0=d.getElementById('contentDrawer');
+    if(!W.DRAWER.isOpen()||!box0)throw new Error('tiroir pas ouvert (display bouton='+W.getComputedStyle(d.getElementById('contentBtn')).display+')');
+    const tx0=box0.textContent||'';
+    if(!/Dans le carnet/.test(tx0)||!/photo\.png/.test(tx0))throw new Error('contenu inattendu : '+tx0.replace(/\s+/g,' ').slice(0,240));
+    const ev=wkey(d.body,'Escape');await sleep(80);
+    if(W.DRAWER.isOpen())throw new Error('Échap n\'a pas fermé (prevented='+ev.defaultPrevented+')');
+    if(/index\.html$/.test(W.location.pathname))throw new Error('Échap a quitté le carnet');
+    F.style.width='360px';F.style.height='640px';if(W.barScroll)W.barScroll.update();await sleep(60);
+    if(W.getComputedStyle(d.getElementById('contentBtn')).display!=='none')throw new Error('bouton barre encore visible à 360 px');
+    d.getElementById('moreBtn').click();await sleep(40);
+    const item=d.querySelector('#moreMenu [data-content-btn]');
+    if(!item)throw new Error('pas dans le menu ⋯');
+    const r=item.getBoundingClientRect();
+    if(r.width&&r.height&&Math.min(r.width,r.height)<44&&!(r.height>=44&&r.width>=24))throw new Error('cible ⋯ '+Math.round(r.width)+'×'+Math.round(r.height));
+    item.click();await sleep(200);
+    if(!W.DRAWER.isOpen())throw new Error('menu ⋯ n\'a pas ouvert le tiroir');
+    const card=[...d.querySelectorAll('#cdMain [data-key]')].find(b=>/photo\.png/.test(b.textContent));
+    if(!card)throw new Error('image absente : '+(d.getElementById('cdMain')||{}).textContent);
+    card.click();await sleep(80);
+    if(!d.querySelector('#cdPrev [data-go="optimiser"]'))throw new Error('pas de Envoyer vers : '+(d.getElementById('cdPrev')||{}).textContent);
+    const loaded=new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('pas de navigation vers l\'accueil')),8000);F.onload=()=>{clearTimeout(t);res();};});
+    d.querySelector('#cdPrev [data-go="optimiser"]').click();
+    await loaded;
+    let why='';
+    try{await until(()=>{try{const N=W.NOXE;why=(N?N.current():'pas NOXE')+' '+W.location.pathname+' '+(W.document.body.textContent||'').replace(/\s+/g,' ').slice(0,80);return !!(N&&N.current()==='optimiser'&&/photo\.png/.test(W.document.body.textContent));}catch(e){why=String(e);return false;}},8000);}
+    catch(e){throw new Error(e.message+' ('+why+')');}
+  }finally{if(F)F.remove();if(id){try{await ATT.remove(id);}catch(e){}}restoreLS(S);}});
 T('Boutons : même hauteur dans une rangée, icônes carrées, champ aligné, les trois coins',async()=>{const S=snap();
   const h=el=>Math.round(el.getBoundingClientRect().height),w=el=>Math.round(el.getBoundingClientRect().width);
   const near=(a,b,n)=>{if(Math.abs(a-b)>1)throw new Error(n+' '+a+' / '+b);};

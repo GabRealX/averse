@@ -173,6 +173,14 @@ Tu peux joindre une image ou un PDF (bouton **+ Joindre**, glisser-déposer ou c
 
 **Dessin** : un tableau blanc plein écran (doigt, stylet avec pression, ou souris), stylo, gomme, quelques couleurs, trois épaisseurs, annuler / rétablir, export PNG. Le dessin est stocké en tracés dans une pièce jointe, affiché en image dans l’aperçu ; un clic le rouvre.
 
+### Tiroir Contenu
+
+Le bouton **Contenu** (barre du haut à l’accueil, barre du carnet sur un grand écran, ou **⋯ → Contenu** sur téléphone) et le raccourci **Ctrl+Espace** ouvrent un tiroir, depuis l’accueil, un outil ou le carnet. On y voit **tout ce qui est vraiment gardé** : les notes du carnet, et les images, PDF et dessins joints à une note. Grille ou liste, recherche, filtre par type (ou par note, à gauche), tri par date, nom ou taille, aperçu, et la place utilisée.
+
+Actions : ouvrir la note, ouvrir ou télécharger le fichier, **Envoyer vers…** un outil (la même idée que dans un outil), renommer, supprimer (une confirmation, et la synchro est prévenue). Un dessin se modifie dans le carnet.
+
+Un fichier seulement déposé dans un outil (optimiser une image, fusionner un PDF, calculer un hash…) **n’est pas gardé** : il n’apparaît pas ici. Il n’y a pas de deuxième espace de stockage : ce sont les mêmes notes et les mêmes pièces jointes qu’avant.
+
 ### Modèles
 
 Des modèles intégrés (compte-rendu de TP, fiche de cours, journal de stage, plan d’adressage, dépannage, liste de tâches) et tes propres modèles. Variables : `{{date}}`, `{{heure}}`, `{{jour}}`, `{{année}}`, `{{titre}}`. Tes modèles voyagent avec la sauvegarde et la synchro.
@@ -205,6 +213,7 @@ La touche **?** (hors champ de saisie, ou dans une recherche vide) ouvre l’aid
 | `?` | Cette aide |
 | Ctrl+K | Recherche globale (même dans un champ) |
 | Ctrl+J | Panneau de notes |
+| Ctrl+Espace | Tiroir Contenu (notes, images, PDF, dessins) |
 | Clic droit | Copier, envoyer, ajouter au carnet |
 | Maj+clic droit | Menu habituel du navigateur |
 | Échap | Revenir en arrière |
@@ -233,6 +242,7 @@ Dans Chrome ou Edge, Ctrl+Maj+C est aussi le raccourci de l’inspecteur : selon
 | Raccourci | Action |
 |---|---|
 | `/` | Chercher dans les notes |
+| Ctrl+Espace | Tiroir Contenu |
 | Ctrl+K | Recherche globale (outils, notes, mémo) |
 | Ctrl+Maj+L | Mode lecture (aperçu en pleine largeur) |
 | `?` | Cette aide |
@@ -422,15 +432,15 @@ La langue des réponses se règle (Auto, Français, English). L’interface rest
 
 ## Hors-ligne et cache
 
-Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v35`.
+Un service worker (`sw.js`) fait fonctionner le site sans réseau. Le cache actuel des fichiers de l’appli s’appelle `averse-v36`.
 
 - Les pages HTML sont d’abord cherchées sur le réseau (pour voir une nouvelle version tout de suite si tu es en ligne), et prises dans le cache si tu es hors ligne.
 - Le reste est d’abord pris dans le cache, puis mis à jour en arrière-plan.
 - L’OCR (~11 Mo), le moteur d’IA locale, KaTeX, la bibliothèque PDF et le QR code **ne sont pas** téléchargés à l’installation. Ils le sont à la première utilisation, dans des caches à part (`averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, plus `transformers-cache` pour le modèle), qui survivent aux mises à jour du site.
 
-Ce nom de cache (`averse-v35`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
+Ce nom de cache (`averse-v36`) **est** le numéro de version d’AVERSE : c’est le même que le tag Git, la Release GitHub, et la version indiquée dans un ticket **Signaler**. Il n’y a plus de chaîne figée à tenir à jour dans `js/feedback.js`.
 
-À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v34` → `averse-v35`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
+À chaque nouvelle version, on change ce nom dans `sw.js` (`averse-v35` → `averse-v36`, etc.). Un nouveau fichier utilisé hors ligne doit aussi être ajouté à la liste `ASSETS`.
 
 **Ce qui marche sans réseau après une 1re visite (vérifié en v33, ordinateur et téléphone).** L’accueil, la page de tous les outils, chacun des 29 outils, le carnet, la page de partage, et les bibliothèques déjà utilisées une fois : QR code, PDF, OCR (avec sa langue), KaTeX. L’IA par clé, elle, a besoin du réseau. La recherche locale par le sens marche hors ligne si le modèle est déjà téléchargé.
 
@@ -464,7 +474,7 @@ AVERSE ne supprime que ses propres caches (ceux dont le nom commence par `averse
 - `averse-sync` : clé maître de la nouvelle synchro, enveloppée par une clé d’appareil non extractible
 - `averse-ai` : vecteurs des notes et clé d’appareil pour l’IA
 
-**Caches :** `averse-v35` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
+**Caches :** `averse-v36` (l’appli), `averse-share` (contenu partagé en attente, vidé dès qu’il est lu), `averse-ocr-1`, `averse-ai-1`, `averse-vendor-1`, `transformers-cache`.
 
 La Sauvegarde complète reprend notes, pièces jointes, favoris, récents, champs d’outils (sans secrets), thème, couleur, coins, pluie et modèles. Elle ne reprend pas le jeton GitHub, les clés d’IA, ni les réglages de la synchro.
 
@@ -479,7 +489,7 @@ sw.js               hors-ligne, réception des partages
 manifest.json       installation, raccourcis, « Ouvrir avec », partage
 icon.svg, icons/    icônes (y compris « maskable » 192 et 512)
 fonts/              JetBrains Mono et Big Shoulders Display (woff2, OFL)
-css/                base, accueil, outils, carnet, IA, circuit, polices… ; doux.css = forme des styles Nuit chaude / Papier encre
+css/                base, accueil, outils, carnet, IA, circuit, polices… ; doux.css = forme des styles Nuit chaude / Papier encre ; drawer.css = tiroir Contenu
 server/             Worker de synchro (local : wrangler dev)
 js/
   core.js           petites fonctions communes
@@ -487,6 +497,7 @@ js/
   detect.js         devine ce qui a été collé
   search.js         recherche plein texte des notes et du mémo
   panel.js          panneau de notes Ctrl+J
+  drawer.js         tiroir Contenu (Ctrl+Espace) : notes et pièces jointes déjà stockées
   keys.js           raccourcis et aide « ? »
   ctxmenu.js        menu clic droit
   backup.js         sauvegarde complète
@@ -516,7 +527,7 @@ Puis ouvre [http://localhost:8000](http://localhost:8000).
 
 ## Tests
 
-Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **257** tests dans `tests.html`, plus 23 tests du Worker (`cd server && npm test`) et un test de bout en bout de la synchro (`server/e2e/sync.e2e.mjs`, 52 vérifications contre le Worker local : depuis la v33, aussi les réglages IA chiffrés de A vers B, et l’envoi en attente hors ligne puis repris). Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
+Ouvre `tests.html` **via le serveur** (ou en ligne sur le site). Il y a aujourd’hui **262** tests dans `tests.html`, plus 23 tests du Worker (`cd server && npm test`) et un test de bout en bout de la synchro (`server/e2e/sync.e2e.mjs`, 52 vérifications contre le Worker local : depuis la v33, aussi les réglages IA chiffrés de A vers B, et l’envoi en attente hors ligne puis repris). Vert = réussi, rouge = vrai problème, gris = « ignoré : non disponible sur ce navigateur » (une API absente, jamais pour cacher un résultat faux).
 
 `tests.html?only=Graphe` ne lance que les tests dont le nom contient ce mot. On peut enchaîner plusieurs mots avec `|`.
 
