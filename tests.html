@@ -2671,13 +2671,39 @@ T('Installer l\'app (v33) : Réglages — vrai bouton si le navigateur le propos
     for(const [sz,pur] of [['192x192','any'],['512x512','any'],['192x192','maskable'],['512x512','maskable']])if(!sws.icons.some(i=>i.sizes===sz&&i.purpose===pur))throw new Error('icône '+sz+' '+pur);
   }finally{if(F)F.remove();restoreLS(S);}});
 T('Hors ligne (v33) : tout le site est dans le cache (pages, CSS, JS, outils, polices, icônes), version averse-v33',async()=>{
-  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v34'/.test(sw))throw new Error('version du cache');
+  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v35'/.test(sw))throw new Error('version du cache');
   const A=[...sw.match(/const ASSETS = \[([\s\S]*?)\];/)[1].matchAll(/'\.\/([^']*)'/g)].map(m=>m[1]);
   const need=new Set();for(const pg of ['index.html','notes.html','share.html']){const h=await (await fetch(pg,{cache:'no-store'})).text();
     for(const m of h.matchAll(/(?:src|href)="((?:js|css|icons|fonts)\/[^"#?]+)"/g))need.add(m[1]);}
   const miss=[...need].filter(f=>!A.includes(f)&&!/^js\/vendor\//.test(f));if(miss.length)throw new Error('pas en cache : '+miss.join(', '));
   if(!A.includes('notes.html')||!A.includes('manifest.json'))throw new Error('pages');
   const sy=await (await fetch('js/sync.js',{cache:'no-store'})).text();if(!/addEventListener\('online'/.test(sy)||!/Hors ligne · envoi en attente/.test(sy))throw new Error('synchro : reprise au retour du réseau');});
+
+T('Boutons : même hauteur dans une rangée, icônes carrées, champ aligné, les trois coins',async()=>{const S=snap();
+  const h=el=>Math.round(el.getBoundingClientRect().height),w=el=>Math.round(el.getBoundingClientRect().width);
+  const near=(a,b,n)=>{if(Math.abs(a-b)>1)throw new Error(n+' '+a+' / '+b);};
+  try{
+    await frame('index.html#/',()=>W.document.getElementById('qAi')&&!W.document.getElementById('qAi').hidden);
+    let d=W.document,q=d.getElementById('q'),ph=d.getElementById('qPhoto'),ia=d.getElementById('qAi');
+    near(h(q),h(ph),'recherche / photo');near(h(q),h(ia),'recherche / IA');
+    W.NOXE.open('json');await until(()=>d.querySelector('.modal-close'));
+    const star=d.querySelector('.modal-star'),send=d.querySelector('.modal-send'),x=d.querySelector('.modal-close');
+    near(h(star),h(send),'favori / envoyer');near(h(star),h(x),'favori / fermer');
+    near(w(star),h(star),'favori carré');near(w(x),h(x),'fermer carré');
+    for(const mode of ['none','g1','g2']){W.THEME.setCorners(mode);
+      near(h(star),h(send),'coins '+mode+' envoyer');near(h(star),h(x),'coins '+mode+' fermer');near(w(x),h(x),'coins '+mode+' carré');}
+    W.NOXE.close();F.remove();
+    await frame('notes.html',()=>W.document.querySelector('.seg button')&&W.document.getElementById('attAdd')&&W.document.getElementById('moreBtn'));
+    d=W.document;
+    const seg=d.querySelector('.seg'),ai=d.getElementById('aiBtn'),sy=d.getElementById('cloudBtn'),more=d.getElementById('moreBtn');
+    near(h(seg),h(ai),'éditeur / IA');near(h(seg),h(sy),'éditeur / synchro');near(h(seg),h(more),'éditeur / …');
+    near(w(more),h(more),'… carré');
+    const add=d.getElementById('attAdd'),sum=d.querySelector('.att-more>summary');
+    near(h(add),h(sum),'joindre / …');near(w(sum),h(sum),'joindre … carré');
+    const inp=d.getElementById('search'),nb=d.getElementById('newBtn'),nm=d.getElementById('newMoreBtn');
+    near(h(nb),h(nm),'nouvelle note / ▾');near(w(nm),h(nm),'▾ carré');near(h(inp),h(nb),'recherche carnet / nouvelle note');
+    return 'recherche '+h(q)+'px · barre '+h(seg)+'px';
+  }finally{if(F)F.remove();restoreLS(S);if(window.THEME)THEME.apply(THEME.get());}});
 
 (async()=>{
   let ok=0,skip=0,run=0;const box=$('res');
