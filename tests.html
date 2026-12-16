@@ -2671,8 +2671,8 @@ T('Installer l\'app (v33) : Réglages — vrai bouton si le navigateur le propos
     if(sws.display!=='standalone'||sws.scope!=='./'||!/^\.\//.test(sws.start_url))throw new Error('manifest : display/scope/start_url');
     for(const [sz,pur] of [['192x192','any'],['512x512','any'],['192x192','maskable'],['512x512','maskable']])if(!sws.icons.some(i=>i.sizes===sz&&i.purpose===pur))throw new Error('icône '+sz+' '+pur);
   }finally{if(F)F.remove();restoreLS(S);}});
-T('Hors ligne (v37) : tout le site est dans le cache (pages, CSS, JS, outils, polices, icônes), version averse-v37',async()=>{
-  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v37'/.test(sw))throw new Error('version du cache');
+T('Hors ligne (v38) : tout le site est dans le cache (pages, CSS, JS, outils, polices, icônes), version averse-v38',async()=>{
+  const sw=await (await fetch('sw.js',{cache:'no-store'})).text();if(!/const CACHE = 'averse-v38'/.test(sw))throw new Error('version du cache');
   const A=[...sw.match(/const ASSETS = \[([\s\S]*?)\];/)[1].matchAll(/'\.\/([^']*)'/g)].map(m=>m[1]);
   const need=new Set();for(const pg of ['index.html','notes.html','share.html']){const h=await (await fetch(pg,{cache:'no-store'})).text();
     for(const m of h.matchAll(/(?:src|href)="((?:js|css|icons|fonts)\/[^"#?]+)"/g))need.add(m[1]);}

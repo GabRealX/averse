@@ -51,8 +51,8 @@ function cutout(d,w,h,tol,feather,ref,seedPt){
 
 register({
   key:'editeur',cat:'fichiers',title:'Éditeur d\'image',image:true,
-  words:'recadrer pivoter retourner miroir redimensionner luminosité contraste filtre noir blanc sépia filigrane fond transparent détourer',
-  desc:'Recadre, redimensionne, pivote, règle les couleurs, ajoute un filigrane ou retire le fond — étape par étape, sur la même image.',
+  words:'recadrer pivoter retourner miroir redimensionner luminosité contraste filtre noir blanc sépia filigrane fond transparent détourer flouter flou pixeliser masquer',
+  desc:'Recadre, redimensionne, pivote, règle les couleurs, ajoute un filigrane, floute une zone ou retire le fond — étape par étape, sur la même image.',
   run(p,img,file){
     let work=scaled(img,4096);                        // image en cours (limitée à 4096 px pour rester fluide)
     const hist=[];
@@ -239,6 +239,84 @@ register({
       render();
     }
 
+    /* ----- Flouter une zone ----- */
+    function panelBlur(host){
+      // Aperçu réduit pour tenir à l'écran (même calcul que « Recadrer »)
+      const sc=Math.min(1,600/work.width,360/work.height);
+      const cw=Math.max(1,Math.round(work.width*sc)),ch=Math.max(1,Math.round(work.height*sc));
+      host.innerHTML=
+        '<div class="group">'+
+          '<div class="field"><label>Effet</label><div class="segmented" id="blm">'+
+            '<button data-v="flou" class="active">Flou</button><button data-v="pixels">Pixels</button></div></div>'+
+          '<div class="field"><label>Force <b id="blv">12</b></label><input type="range" id="blf" min="4" max="40" value="12"></div>'+
+        '</div>'+
+        '<div class="btn-row"><button class="btn primary" id="blapply" disabled>Flouter la zone</button></div>'+
+        '<div class="info">Fais glisser ton doigt (ou la souris) sur l\'image pour entourer la zone. Recommence pour flouter d\'autres zones.</div>';
+      const c=cv(cw,ch);
+      c.style.cursor='crosshair';
+      c.style.touchAction='none';            // sur téléphone : glisser dessine la zone au lieu de faire défiler la page
+      frame(host,c);
+      const x=c.getContext('2d');
+      const st={mode:'flou',force:12};       // réglages choisis
+      let box=null,start=null;               // zone sélectionnée (en pixels de l'aperçu) et point de départ du glissé
+      const clamp=(v,a,z)=>Math.max(a,Math.min(z,v));
+      // position du doigt/souris -> coordonnées dans l'aperçu
+      const toC=e=>{const r=c.getBoundingClientRect();return{x:clamp((e.clientX-r.left)*cw/r.width,0,cw),y:clamp((e.clientY-r.top)*ch/r.height,0,ch)};};
+
+      /* L'astuce : on réduit la zone en une toute petite image, puis on l'agrandit à nouveau.
+         - avec lissage  -> ça donne du flou
+         - sans lissage  -> ça donne de gros pixels carrés
+         Ça marche sur tous les navigateurs, iPhone compris. */
+      function hide(canvas,z,block,mode){
+        const sw=Math.max(1,Math.round(z.w/block)),sh=Math.max(1,Math.round(z.h/block));
+        const small=cv(sw,sh),sx=small.getContext('2d');
+        sx.imageSmoothingEnabled=true;
+        sx.drawImage(canvas,z.x,z.y,z.w,z.h,0,0,sw,sh);
+        const ctx=canvas.getContext('2d');
+        ctx.save();
+        ctx.imageSmoothingEnabled=(mode==='flou');
+        ctx.drawImage(small,0,0,sw,sh,z.x,z.y,z.w,z.h);
+        if(mode==='flou')ctx.drawImage(canvas,z.x,z.y,z.w,z.h,z.x,z.y,z.w,z.h);
+        ctx.restore();
+      }
+      function render(){
+        x.drawImage(work,0,0,cw,ch);         // on repart toujours de l'image propre
+        if(!box)return;
+        hide(c,box,st.force,st.mode);        // aperçu de l'effet
+        x.save();x.strokeStyle='#fff';x.lineWidth=1;x.setLineDash([6,4]);
+        x.strokeRect(box.x+.5,box.y+.5,box.w-1,box.h-1);x.restore();
+      }
+
+      // Dessiner la zone avec le doigt ou la souris
+      c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);start=toC(e);box=null;render();};
+      c.onpointermove=e=>{
+        if(!start)return;
+        const p=toC(e);
+        box={x:Math.min(start.x,p.x),y:Math.min(start.y,p.y),w:Math.abs(p.x-start.x),h:Math.abs(p.y-start.y)};
+        render();
+      };
+      c.onpointerup=c.onpointercancel=()=>{
+        start=null;
+        if(box&&(box.w<4||box.h<4))box=null;  // un simple tapotement ne compte pas comme une zone
+        $('blapply').disabled=!box;
+        render();
+      };
+
+      seg('blm',v=>{st.mode=v;render();});
+      $('blf').oninput=e=>{st.force=+e.target.value;$('blv').textContent=e.target.value;render();};
+
+      // Appliquer sur l'image en taille réelle (pas sur l'aperçu)
+      $('blapply').onclick=()=>{
+        if(!box)return;
+        const o=cv(work.width,work.height);
+        o.getContext('2d').drawImage(work,0,0);
+        const z={x:Math.round(box.x/sc),y:Math.round(box.y/sc),w:Math.max(1,Math.round(box.w/sc)),h:Math.max(1,Math.round(box.h/sc))};
+        hide(o,z,Math.max(2,Math.round(st.force/sc)),st.mode);
+        api.set(o);                           // ajoute l'étape (le bouton « Annuler » marche aussi)
+      };
+      render();
+    }
+
     /* ----- Fond transparent ----- */
     function panelBg(host){
       const st={tol:42,feather:2,ref:null,seed:null};
@@ -273,7 +351,7 @@ register({
       render();
     }
 
-    T=NOXE.tabs($('etabs'),[['crop','Recadrer',panelCrop],['size','Taille',panelSize],['rot','Pivoter',panelRotate],['col','Couleurs',panelColors],['mark','Filigrane',panelMark],['bg','Fond',panelBg]]);
+    T=NOXE.tabs($('etabs'),[['crop','Recadrer',panelCrop],['size','Taille',panelSize],['rot','Pivoter',panelRotate],['col','Couleurs',panelColors],['mark','Filigrane',panelMark],['bg','Fond',panelBg],['blur','Flouter',panelBlur]]);
     $('eundo').onclick=()=>{if(hist.length){work=hist.pop();refresh();}};
     /* résultat pour « -> Envoyer vers… » : l'image telle qu'elle est maintenant, en PNG */
     NOXE.setResult({get:async()=>{const c=cv(work.width,work.height);c.getContext('2d').drawImage(work,0,0);
