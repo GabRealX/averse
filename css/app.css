@@ -42,8 +42,10 @@ button.tool{width:100%;font:inherit;color:inherit}
 .tool-view .modal{margin:0 auto;max-width:880px}
 @media(max-width:560px){
   .view{padding-top:84px}
-  .tool-view{padding:70px 0 30px}
-  .tool-view .modal{padding:18px 14px;border-left:0;border-right:0}
+  /* 10px de marge à gauche et à droite : le cadre ne touche plus les bords de l'écran
+     (avec les coins arrondis, les arrondis étaient coupés et le cadre semblait déborder) */
+  .tool-view{padding:70px 10px 30px}
+  .tool-view .modal{padding:18px 14px}
   .modal-top{flex-direction:column-reverse;align-items:stretch}
   .modal-actions{margin-left:0;justify-content:flex-end}
 }
